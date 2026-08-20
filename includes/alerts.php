@@ -14,42 +14,7 @@ if (!defined('ODDSHAWK')) {
     exit('Direct access denied.');
 }
 
-/** Newest alerts a paid tier will be handed in one response. */
-const ALERT_FEED_LIMIT = 50;
-
-/**
- * What each tier gets.
- *
- *   limit          how many alerts come back
- *   delay_minutes  alerts younger than this are withheld
- *   sees           which alerts.tier_required values are visible
- *
- * A note on the free tier: it is shown every kind of alert, just ten
- * minutes late. That is deliberate — the delayed feed is the shop window
- * (spec section 8 calls the free tier a marketing funnel), so filtering
- * it by tier_required as well would leave it almost empty and there would
- * be nothing to upgrade for. The delay is the gate, not the alert type.
- */
-function tier_rules(string $tier): array
-{
-    return match ($tier) {
-        'pro' => [
-            'limit'         => ALERT_FEED_LIMIT,
-            'delay_minutes' => 0,
-            'sees'          => ['free', 'starter', 'pro'],
-        ],
-        'starter' => [
-            'limit'         => ALERT_FEED_LIMIT,
-            'delay_minutes' => 0,
-            'sees'          => ['free', 'starter'],
-        ],
-        default => [   // free, and anything unrecognised
-            'limit'         => 3,
-            'delay_minutes' => 10,
-            'sees'          => ['free', 'starter', 'pro'],
-        ],
-    };
-}
+require_once __DIR__ . '/tiers.php';
 
 /**
  * The alerts this user may see, newest first.
