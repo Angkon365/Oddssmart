@@ -77,6 +77,8 @@ $paid   = last_paid_subscription((int) $user['id']);
 $rules  = tier_rules($tier);
 
 $pageTitle = 'Account';
+$pageDescription = 'Manage your OddsHawk plan, Telegram handle and password.';
+$noIndex = true;
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="account-page">

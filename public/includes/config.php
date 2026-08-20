@@ -75,6 +75,11 @@ define('APP_URL',   rtrim((string) env('APP_URL', ''), '/'));
 define('APP_NAME',  env('APP_NAME', 'OddsHawk'));
 define('IS_DEV',    APP_ENV === 'development');
 
+/** Used for any page that does not set its own $pageDescription. */
+const DEFAULT_DESCRIPTION =
+    'Live alerts when a red card sends football odds moving. '
+    . 'OddsHawk watches every live match and tells you the moment the price shifts.';
+
 // Show errors while developing; never leak stack traces to real users.
 error_reporting(E_ALL);
 ini_set('display_errors', IS_DEV ? '1' : '0');

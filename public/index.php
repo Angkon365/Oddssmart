@@ -12,6 +12,9 @@ require_once __DIR__ . '/includes/session.php';
 $telegramUrl = env('TELEGRAM_GROUP_URL', '');
 
 $pageTitle = 'Red-card odds-drop alerts for football';
+$pageDescription = 'When a team goes down to ten men, bookmaker odds swing within seconds. '
+                 . 'OddsHawk watches every live football match and alerts you to the drop '
+                 . 'before the market settles. Free Telegram group, real-time paid dashboard.';
 require __DIR__ . '/includes/header.php';
 ?>
 

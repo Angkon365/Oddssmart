@@ -28,6 +28,8 @@ $showLapse = $lapsed !== null && (int) $lapsed['is_current'] !== 1;
 mark_alerts_seen((int) $user['id'], array_column($alerts, 'id'));
 
 $pageTitle = 'Dashboard';
+$pageDescription = 'Your live feed of red-card odds drops.';
+$noIndex = true;
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="dash-head">

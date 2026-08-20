@@ -25,6 +25,8 @@ $checkoutReady = paypal_is_configured()
     && (paypal_plan_id('starter') !== null || paypal_plan_id('pro') !== null);
 
 $pageTitle = 'Upgrade';
+$pageDescription = 'Compare the Free, Starter and Pro plans and switch to real-time alerts.';
+$noIndex = true;
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="upgrade-page">
