@@ -102,3 +102,20 @@ CREATE TABLE IF NOT EXISTS user_alert_views (
     FOREIGN KEY (alert_id) REFERENCES alerts(id) ON DELETE CASCADE,
     KEY idx_uav_alert (alert_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- Login attempts (rate limiting — spec section 7)
+--
+-- Not in section 4's table list, but section 7 requires "lock after 5
+-- failures for 15 min" and there is nowhere else to record failures.
+-- Only FAILED attempts are recorded; a successful login clears the
+-- user's row set so a legitimate user is never locked out by history.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id           INT AUTO_INCREMENT PRIMARY KEY,
+    email        VARCHAR(255) NOT NULL,
+    ip_address   VARCHAR(45) NOT NULL,   -- 45 chars fits IPv6
+    attempted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_attempts_email_time (email, attempted_at),
+    KEY idx_attempts_ip_time (ip_address, attempted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

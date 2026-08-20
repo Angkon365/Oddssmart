@@ -1,0 +1,134 @@
+/* =====================================================================
+   OddsHawk — stylesheet
+   Plain CSS, no build step (spec section 3). Dark by default: the
+   dashboard is watched during live matches, often on a phone at night.
+   ===================================================================== */
+
+:root {
+  --bg:        #0d1117;
+  --bg-raised: #161b22;
+  --bg-inset:  #1c2230;
+  --border:    #262d3a;
+  --text:      #e6edf3;
+  --text-dim:  #8b97a8;
+  --accent:    #f0a020;
+  --accent-dk: #c47f10;
+  --danger:    #f0503c;
+  --success:   #3fb950;
+  --radius:    10px;
+  --wrap:      1080px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap { width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 0 20px; }
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+h1, h2, h3 { line-height: 1.25; margin: 0 0 .5em; }
+h1 { font-size: 2rem; letter-spacing: -.02em; }
+h2 { font-size: 1.4rem; }
+
+/* ---------- Header ---------- */
+.site-header {
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-raised);
+  position: sticky; top: 0; z-index: 20;
+}
+.header-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; min-height: 62px; flex-wrap: wrap;
+}
+.brand {
+  font-weight: 700; font-size: 1.15rem; color: var(--text);
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.brand:hover { text-decoration: none; }
+.brand-mark { color: var(--accent); }
+.site-nav { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.site-nav a { color: var(--text-dim); font-size: .94rem; }
+.site-nav a:hover { color: var(--text); text-decoration: none; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-block; padding: 9px 17px; border-radius: var(--radius);
+  font-weight: 600; font-size: .94rem; border: 1px solid transparent;
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+.btn-primary { background: var(--accent); color: #1a1204; }
+.btn-primary:hover { background: var(--accent-dk); text-decoration: none; }
+.btn-ghost { border-color: var(--border); color: var(--text) !important; }
+.btn-ghost:hover { border-color: var(--text-dim); text-decoration: none; }
+.btn-block { display: block; width: 100%; text-align: center; }
+
+/* ---------- Tier chips ---------- */
+.tier-chip {
+  font-size: .72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .06em; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--text-dim);
+}
+.tier-chip.tier-starter { color: var(--accent); border-color: var(--accent); }
+.tier-chip.tier-pro     { background: var(--accent); color: #1a1204; border-color: var(--accent); }
+
+/* ---------- Cards & forms ---------- */
+.card {
+  background: var(--bg-raised); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 26px;
+}
+.auth-card { max-width: 430px; margin: 48px auto; }
+.auth-card h1 { font-size: 1.5rem; }
+.auth-sub { color: var(--text-dim); margin: 0 0 22px; font-size: .95rem; }
+
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: .87rem; font-weight: 600; margin-bottom: 6px; }
+.field input {
+  width: 100%; padding: 10px 12px; font-size: 1rem;
+  background: var(--bg-inset); color: var(--text);
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.field .hint { font-size: .8rem; color: var(--text-dim); margin-top: 5px; }
+
+.form-foot { margin-top: 20px; font-size: .9rem; color: var(--text-dim); text-align: center; }
+
+/* ---------- Notices ---------- */
+.notice {
+  padding: 12px 15px; border-radius: 8px; margin-bottom: 20px;
+  font-size: .92rem; border: 1px solid;
+}
+.notice-error   { background: rgba(240,80,60,.10);  border-color: rgba(240,80,60,.42);  color: #ffb3a7; }
+.notice-success { background: rgba(63,185,80,.10);  border-color: rgba(63,185,80,.42);  color: #8ce39a; }
+.notice-info    { background: rgba(240,160,32,.10); border-color: rgba(240,160,32,.42); color: #ffd08a; }
+.notice ul { margin: 6px 0 0; padding-left: 20px; }
+
+.dev-link {
+  display: block; margin-top: 10px; padding: 9px; border-radius: 6px;
+  background: var(--bg-inset); font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: .8rem; word-break: break-all;
+}
+
+/* ---------- Footer ---------- */
+.site-footer {
+  border-top: 1px solid var(--border); margin-top: 64px;
+  padding: 26px 0; color: var(--text-dim); font-size: .88rem;
+}
+.site-footer p { margin: 0 0 6px; }
+.fine-print { font-size: .8rem; opacity: .75; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 620px) {
+  h1 { font-size: 1.6rem; }
+  .header-inner { min-height: 56px; }
+  .site-nav { gap: 12px; }
+  .auth-card { margin: 26px auto; padding: 22px; }
+}

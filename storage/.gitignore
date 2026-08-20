@@ -1,0 +1,3 @@
+# Runtime artefacts (dev mail log etc). Keep the directory, ignore contents.
+*
+!.gitignore
