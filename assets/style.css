@@ -132,3 +132,107 @@ h2 { font-size: 1.4rem; }
   .site-nav { gap: 12px; }
   .auth-card { margin: 26px auto; padding: 22px; }
 }
+
+/* =====================================================================
+   Landing page
+   ===================================================================== */
+
+.btn-lg { padding: 13px 26px; font-size: 1rem; }
+
+.hero { padding: 68px 0 12px; max-width: 760px; }
+.eyebrow {
+  text-transform: uppercase; letter-spacing: .13em; font-size: .74rem;
+  font-weight: 700; color: var(--accent); margin: 0 0 14px;
+}
+.hero h1 { font-size: 2.9rem; letter-spacing: -.03em; margin-bottom: 20px; }
+.lede { font-size: 1.13rem; color: var(--text-dim); margin: 0 0 30px; }
+.hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.hero-note { font-size: .84rem; color: var(--text-dim); margin-top: 14px; }
+
+/* ---------- Example alert ---------- */
+.alert-demo { margin: 46px 0 4px; }
+.demo-card {
+  background: var(--bg-raised); border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius); padding: 20px 22px; max-width: 560px;
+}
+.demo-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.demo-badge {
+  background: var(--danger); color: #fff; font-size: .68rem; font-weight: 700;
+  letter-spacing: .07em; padding: 3px 9px; border-radius: 4px;
+}
+.demo-time { color: var(--text-dim); font-size: .86rem; font-variant-numeric: tabular-nums; }
+.demo-match { font-size: 1.2rem; font-weight: 700; margin: 0 0 2px; }
+.demo-match span { color: var(--text-dim); margin: 0 6px; }
+.demo-league { color: var(--text-dim); font-size: .84rem; margin: 0 0 12px; }
+.demo-detail { font-size: .92rem; margin: 0; color: var(--text-dim); }
+.odds-before { color: var(--text-dim); text-decoration: line-through; }
+.odds-arrow  { color: var(--text-dim); margin: 0 2px; }
+.odds-after  { color: var(--success); font-weight: 700; }
+.odds-delta  { color: var(--accent); font-weight: 700; margin-left: 4px; }
+
+/* ---------- How it works ---------- */
+.how { padding: 68px 0 0; }
+.section-sub { color: var(--text-dim); margin: -6px 0 28px; }
+.steps { list-style: none; padding: 0; margin: 26px 0 0;
+         display: grid; gap: 22px; grid-template-columns: repeat(3, 1fr); }
+.steps li {
+  background: var(--bg-raised); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 22px;
+}
+.step-n {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--accent); color: #1a1204; font-weight: 700; font-size: .9rem;
+  margin-bottom: 12px;
+}
+.steps h3 { font-size: 1.03rem; margin-bottom: 6px; }
+.steps p { margin: 0; color: var(--text-dim); font-size: .92rem; }
+
+/* ---------- Pricing ---------- */
+.pricing { padding: 68px 0 0; }
+.plans { display: grid; gap: 22px; grid-template-columns: repeat(3, 1fr); margin-top: 26px; align-items: start; }
+.plan {
+  background: var(--bg-raised); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 26px; position: relative;
+}
+.plan-featured { border-color: var(--accent); }
+.plan-flag {
+  position: absolute; top: -11px; left: 26px;
+  background: var(--accent); color: #1a1204; font-size: .68rem; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px;
+}
+.plan h3 { font-size: 1.1rem; margin-bottom: 4px; }
+.price { font-size: 2.1rem; font-weight: 700; margin: 0 0 18px; letter-spacing: -.02em; }
+.price span { font-size: .95rem; font-weight: 400; color: var(--text-dim); }
+.plan ul { list-style: none; padding: 0; margin: 0 0 22px; }
+.plan li {
+  padding: 7px 0 7px 22px; position: relative; font-size: .92rem;
+  border-bottom: 1px solid var(--border);
+}
+.plan li:last-child { border-bottom: 0; }
+.plan li::before { content: "✓"; position: absolute; left: 0; color: var(--success); font-weight: 700; }
+.plan li.muted { color: var(--text-dim); }
+.plan li.muted::before { content: "—"; color: var(--text-dim); }
+
+/* ---------- Closing band ---------- */
+.cta-band {
+  margin: 68px 0 0; padding: 44px 26px; text-align: center;
+  background: var(--bg-raised); border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.cta-band h2 { margin-bottom: 8px; }
+.cta-band p { color: var(--text-dim); margin: 0 0 22px; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 860px) {
+  .steps, .plans { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .hero { padding-top: 44px; }
+  .hero h1 { font-size: 2rem; }
+  .hero h1 br { display: none; }
+  .lede { font-size: 1rem; }
+  .hero-cta .btn { width: 100%; text-align: center; }
+  .how, .pricing { padding-top: 46px; }
+}
