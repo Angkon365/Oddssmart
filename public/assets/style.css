@@ -236,3 +236,87 @@ h2 { font-size: 1.4rem; }
   .hero-cta .btn { width: 100%; text-align: center; }
   .how, .pricing { padding-top: 46px; }
 }
+
+/* =====================================================================
+   Dashboard
+   ===================================================================== */
+
+.dash-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; padding: 34px 0 20px;
+}
+.dash-head h1 { font-size: 1.7rem; margin-bottom: 4px; }
+.dash-sub { color: var(--text-dim); margin: 0; font-size: .93rem; }
+
+.dash-status {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--text-dim); font-size: .85rem;
+  background: var(--bg-raised); border: 1px solid var(--border);
+  padding: 7px 13px; border-radius: 999px; white-space: nowrap;
+}
+.live-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--success); flex: none;
+  animation: pulse 2.4s ease-in-out infinite;
+}
+.live-dot.stale { background: var(--danger); animation: none; }
+.live-dot.flash { background: var(--accent); }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* ---------- Upgrade banner (free tier) ---------- */
+.upgrade-banner {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 22px;
+  padding: 15px 18px; border-radius: var(--radius);
+  background: rgba(240,160,32,.09); border: 1px solid rgba(240,160,32,.4);
+}
+.upgrade-banner strong { color: var(--accent); }
+.upgrade-banner span { color: var(--text-dim); font-size: .92rem; }
+
+/* ---------- Feed ---------- */
+.alert-feed { display: flex; flex-direction: column; gap: 14px; }
+
+.alert-card {
+  background: var(--bg-raised); border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius); padding: 17px 19px;
+}
+.alert-card.is-new { animation: flash-in .9s ease-out; border-left-color: var(--success); }
+@keyframes flash-in {
+  0%   { background: rgba(63,185,80,.16); transform: translateY(-4px); }
+  100% { background: var(--bg-raised);    transform: none; }
+}
+
+.alert-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.alert-badge {
+  background: var(--danger); color: #fff; font-size: .65rem; font-weight: 700;
+  letter-spacing: .07em; padding: 3px 8px; border-radius: 4px;
+}
+.alert-age { color: var(--text-dim); font-size: .82rem; font-variant-numeric: tabular-nums; }
+
+.alert-match { font-size: 1.1rem; font-weight: 700; margin: 0 0 2px; }
+.alert-score { color: var(--text-dim); margin: 0 8px; font-variant-numeric: tabular-nums; }
+.alert-meta { color: var(--text-dim); font-size: .82rem; margin: 0 0 10px; }
+.alert-detail { font-size: .9rem; color: var(--text-dim); margin: 0 0 8px; }
+.alert-odds { margin: 0; font-size: .95rem; font-variant-numeric: tabular-nums; }
+
+/* ---------- Empty state ---------- */
+.empty-state {
+  text-align: center; padding: 52px 22px; color: var(--text-dim);
+  background: var(--bg-raised); border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+.empty-title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin: 0 0 6px; }
+.empty-state p { margin: 0; font-size: .92rem; }
+
+@media (max-width: 620px) {
+  .dash-head { padding-top: 24px; }
+  .dash-head h1 { font-size: 1.4rem; }
+  .upgrade-banner .btn { width: 100%; text-align: center; }
+  .alert-match { font-size: 1rem; }
+}
+
+/* Users who prefer less motion get none of the attention-grabbing bits. */
+@media (prefers-reduced-motion: reduce) {
+  .live-dot, .alert-card.is-new { animation: none; }
+}

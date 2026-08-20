@@ -177,7 +177,9 @@ SID_AFTER=$(grep -o 'oddshawk_session[[:space:]]*[A-Za-z0-9,-]*' "$JAR" | awk '{
   || no "session id did not change on login ('$SID_BEFORE' -> '$SID_AFTER')"
 
 check "dashboard now reachable" "$(status_of dashboard.php)" "200"
-contains "dashboard greets the user" "$(curl -s -c "$JAR" -b "$JAR" "$BASE/dashboard.php")" "newuser@test.io"
+DASH=$(curl -s -c "$JAR" -b "$JAR" "$BASE/dashboard.php")
+contains "dashboard renders the alert feed" "$DASH" "Live alerts"
+contains "dashboard loads its polling script" "$DASH" "/assets/dashboard.js"
 contains "session cookie is HttpOnly" \
   "$(curl -s -D - -o /dev/null "$BASE/login.php" | tr -d '\r')" "HttpOnly"
 
