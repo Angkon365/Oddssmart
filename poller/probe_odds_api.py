@@ -1,16 +1,30 @@
 #!/usr/bin/env python3
 """
-Check what Odds-API.io actually returns, and whether the poller can read it.
+Explore the Odds-API.io v3 surface and report exactly what it returns.
 
-oddshawk/odds_api.py was written without a key to test against, so its
-field names are informed guesses. This is how you find out whether they
-are right — and if not, exactly what to change.
+The first version of this probe pointed at a guessed endpoint and got a
+404. The real shape has since been read off Odds-API's own Node SDK
+(github.com/odds-api-io/odds-api-node):
+
+    base            https://api2.odds-api.io/v3
+    live fixtures   GET events/live?sport=football
+    odds, one       GET odds?eventId=...&bookmakers=...
+    odds, many      GET odds/multi?eventIds=a,b,c&bookmakers=...
+    auth            apiKey query parameter
+
+Two things the SDK could not settle, which is why this walks the API
+rather than assuming:
+
+  * the SDK's types and its own examples disagree about how a 1X2 market
+    comes back — types say outcomes[{name, odds}], the examples read
+    odds.home / odds.draw / odds.away;
+  * whether the odds endpoints need a bookmakers value, or default to
+    something sensible when it is omitted.
 
     python probe_odds_api.py
 
-Reads ODDS_API_KEY from the project .env. It prints the SHAPE of the
-response — field names, types and a couple of sample values — never the
-key, and never full records. Safe to paste into a chat.
+Prints field names, types and a few sample values — never full records,
+and never the API key. Safe to paste.
 """
 from __future__ import annotations
 
@@ -22,140 +36,129 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from oddshawk.config import load_settings          # noqa: E402
 from oddshawk.http import HttpClient               # noqa: E402
-from oddshawk.odds_api import extract_matches      # noqa: E402
 
 RULE = "=" * 66
+BASE = "https://api2.odds-api.io/v3"
 
 
-def redact(value, keyword: str) -> str:
-    """Mask anything that looks like a credential."""
-    text = str(value)
-    if keyword and keyword in text:
-        text = text.replace(keyword, "<REDACTED>")
-    return text
+def redact(text: str, secret: str) -> str:
+    return text.replace(secret, "<REDACTED>") if secret else text
 
 
-def describe(value, depth: int = 0, max_depth: int = 3) -> str:
-    """A type-and-shape summary of a JSON value, not its contents."""
+def describe(value, depth: int = 0, max_depth: int = 4) -> str:
     pad = "  " * depth
     if depth > max_depth:
-        return "..."
-
+        return f"{pad}..."
     if isinstance(value, dict):
         lines = []
-        for key, item in list(value.items())[:24]:
+        for key, item in list(value.items())[:20]:
             if isinstance(item, (dict, list)):
                 lines.append(f"{pad}{key}:")
                 lines.append(describe(item, depth + 1, max_depth))
             else:
-                sample = str(item)[:40]
-                lines.append(f"{pad}{key}: {type(item).__name__} = {sample!r}")
-        if len(value) > 24:
-            lines.append(f"{pad}... and {len(value) - 24} more keys")
+                lines.append(f"{pad}{key}: {type(item).__name__} = {str(item)[:44]!r}")
+        if len(value) > 20:
+            lines.append(f"{pad}... {len(value) - 20} more keys")
         return "\n".join(lines)
-
     if isinstance(value, list):
         if not value:
-            return f"{pad}[] (empty list)"
+            return f"{pad}[] empty"
         out = [f"{pad}[list of {len(value)}], first item:"]
         out.append(describe(value[0], depth + 1, max_depth))
         return "\n".join(out)
+    return f"{pad}{type(value).__name__} = {str(value)[:44]!r}"
 
-    return f"{pad}{type(value).__name__} = {str(value)[:40]!r}"
+
+def show(title: str, payload, key: str) -> None:
+    print(f"\n--- {title} ---")
+    if payload is None:
+        print("  no usable response")
+        return
+    if isinstance(payload, dict):
+        print(f"  object, keys: {list(payload.keys())[:12]}")
+    elif isinstance(payload, list):
+        print(f"  list of {len(payload)}")
+    print(redact(describe(payload), key))
 
 
 def main() -> int:
     settings = load_settings()
     key = settings.odds_api_key
+    http = HttpClient()
 
     print(RULE)
-    print("  Odds-API probe")
+    print("  Odds-API v3 probe")
     print(RULE)
 
     if not key:
-        print("\nODDS_API_KEY is not set.")
-        print("Add it to the .env at the project root, then run this again.")
+        print("\nODDS_API_KEY is not set in the project .env.")
         return 1
+    print(f"\nBase : {BASE}")
+    print(f"Key  : set ({len(key)} characters)")
 
-    url = f"{settings.odds_api_base.rstrip('/')}/matches"
-    print(f"\nEndpoint : {url}")
-    print(f"Key      : set ({len(key)} characters)")
-    print("Params   : sport=football, live=true")
+    # ---- 1. live football fixtures ---------------------------------
+    print("\n" + RULE)
+    print("  1. GET events/live?sport=football")
+    print(RULE)
 
-    http = HttpClient()
-    payload = http.get_json(
-        url,
-        params={"sport": "football", "live": "true", "apiKey": key},
-        headers={"Accept": "application/json"},
+    events = http.get_json(f"{BASE}/events/live",
+                           params={"sport": "football", "apiKey": key})
+    show("live events", events, key)
+
+    rows = events if isinstance(events, list) else (
+        events.get("data") or events.get("events") or [] if isinstance(events, dict) else []
     )
-
-    if payload is None:
-        print("\nNo usable response.")
-        print("\nMost likely causes, in order:")
-        print("  1. The endpoint path is wrong. Check Odds-API.io's docs for the")
-        print("     live-matches path and set ODDS_API_BASE in .env to match.")
-        print("  2. The key is rejected, or is passed differently (some APIs want")
-        print("     a header rather than a query parameter).")
-        print("  3. The service is unreachable from this machine.")
-        return 1
-
-    print("\n" + RULE)
-    print("  1. What came back")
-    print(RULE)
-    if isinstance(payload, dict):
-        print(f"\nTop level is an object with keys: {list(payload.keys())}")
-    elif isinstance(payload, list):
-        print(f"\nTop level is a list of {len(payload)} items")
-    print("\nStructure:\n")
-    print(redact(describe(payload), key))
-
-    print("\n" + RULE)
-    print("  2. What the poller made of it")
-    print(RULE)
-
-    matches = extract_matches(payload)
-    print(f"\nFixtures understood : {len(matches)}")
-    priced = [m for m in matches if m.odds is not None]
-    print(f"With usable prices  : {len(priced)}")
-
-    if matches:
-        print("\nFirst few:")
-        for m in matches[:5]:
-            odds = (f"{m.odds.home:.2f}/{m.odds.away:.2f}"
-                    if m.odds else "NO PRICES")
-            minute = f"{m.minute}'" if m.minute is not None else "no minute"
-            print(f"  {m.home_team} v {m.away_team}")
-            print(f"    league={m.league!r} odds={odds} {minute} "
-                  f"score={m.score} id={m.event_id}")
-
-    print("\n" + RULE)
-    print("  3. Verdict")
-    print(RULE)
-
-    if priced:
-        print("\nWORKING. The parser reads this feed correctly.")
-        print("Fixtures and prices both come through, which is everything the")
-        print("detector needs. No changes required.")
-        return 0
-
-    if matches:
-        print("\nPARTLY WORKING. Fixtures are recognised, prices are not.")
-        print("\nThe detector cannot work without prices. In oddshawk/odds_api.py,")
-        print("look at parse_odds() and add whatever this feed calls the")
-        print("home/draw/away prices — section 1 above shows the real names.")
+    if not rows:
+        print("\nNo live football fixtures came back.")
+        print("If matches are being played right now, the shape or the sport")
+        print("slug may differ — section above shows what did arrive.")
+        print("Trying the sports list so the right slug can be confirmed:")
+        show("sports", http.get_json(f"{BASE}/sports", params={"apiKey": key}), key)
         return 2
 
-    print("\nNOT WORKING. No fixtures recognised.")
-    print("\nA response arrived but nothing in it looked like a fixture.")
-    print("In oddshawk/odds_api.py:")
-    print("  - extract_matches() looks for the list under: data, matches,")
-    print("    events, results, response, fixtures. Section 1 shows what this")
-    print("    feed actually uses.")
-    print("  - parse_match() needs an id and two team names. Add this feed's")
-    print("    spellings to the _first(...) calls.")
-    print("\nIf section 1 is empty, no matches are live right now — try again")
-    print("during a fixture rather than changing anything.")
-    return 3
+    ids = [str(r.get("id")) for r in rows[:3] if isinstance(r, dict) and r.get("id")]
+    print(f"\nFixtures returned: {len(rows)}")
+    print(f"Sample ids: {ids}")
+
+    # ---- 2. odds for one event, no bookmakers filter ----------------
+    print("\n" + RULE)
+    print("  2. GET odds?eventId=<first>   (no bookmakers filter)")
+    print(RULE)
+    if ids:
+        show("odds, unfiltered",
+             http.get_json(f"{BASE}/odds", params={"eventId": ids[0], "apiKey": key}), key)
+
+        # ---- 3. same, naming a bookmaker ---------------------------
+        print("\n" + RULE)
+        print("  3. GET odds?eventId=<first>&bookmakers=bet365")
+        print(RULE)
+        show("odds, bet365",
+             http.get_json(f"{BASE}/odds",
+                           params={"eventId": ids[0], "bookmakers": "bet365", "apiKey": key}), key)
+
+        # ---- 4. batched, which is what the poller would use ---------
+        print("\n" + RULE)
+        print("  4. GET odds/multi?eventIds=<up to 3>")
+        print(RULE)
+        show("odds/multi",
+             http.get_json(f"{BASE}/odds/multi",
+                           params={"eventIds": ",".join(ids), "apiKey": key}), key)
+
+    # ---- 5. what bookmakers this key may use -----------------------
+    print("\n" + RULE)
+    print("  5. GET bookmakers   (which ones this key can request)")
+    print(RULE)
+    books = http.get_json(f"{BASE}/bookmakers", params={"apiKey": key})
+    if isinstance(books, list):
+        names = [b.get("name") or b.get("slug") for b in books[:25] if isinstance(b, dict)]
+        print(f"\n  {len(books)} bookmakers. First 25: {names}")
+    else:
+        show("bookmakers", books, key)
+
+    print("\n" + RULE)
+    print("  Done — paste all of the above back.")
+    print(RULE)
+    return 0
 
 
 if __name__ == "__main__":

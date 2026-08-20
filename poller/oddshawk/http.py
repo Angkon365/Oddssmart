@@ -9,12 +9,26 @@ detection, not the whole loop.
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Any
 
 import requests
 
 log = logging.getLogger(__name__)
+
+# Credentials travel as query parameters, and requests embeds the full URL
+# in its exception messages — so an ordinary connection failure will print
+# the API key straight into the log unless it is scrubbed first.
+_SECRET_IN_URL = re.compile(
+    r"((?:api[_-]?key|apikey|token|secret|password)=)[^&\s'\"\)]+",
+    re.IGNORECASE,
+)
+
+
+def scrub(text: object) -> str:
+    """Mask credentials in anything about to be logged."""
+    return _SECRET_IN_URL.sub(r"\1<REDACTED>", str(text))
 
 DEFAULT_TIMEOUT = 12.0
 DEFAULT_RETRIES = 2
@@ -52,7 +66,7 @@ class HttpClient:
                     url, params=params, headers=headers, timeout=self.timeout
                 )
             except requests.RequestException as exc:
-                last_error = f"{type(exc).__name__}: {exc}"
+                last_error = scrub(f"{type(exc).__name__}: {exc}")
             else:
                 if response.status_code == 200:
                     try:
@@ -63,12 +77,12 @@ class HttpClient:
                 elif response.status_code == 429:
                     # Rate limited: back off rather than hammering.
                     wait = float(response.headers.get("Retry-After", 2 ** attempt))
-                    log.warning("Rate limited by %s, waiting %.0fs", url, wait)
+                    log.warning("Rate limited by %s, waiting %.0fs", scrub(url), wait)
                     time.sleep(min(wait, 30.0))
                     continue
                 elif 400 <= response.status_code < 500:
                     # Our fault; retrying will not help.
-                    log.warning("GET %s returned %s", url, response.status_code)
+                    log.warning("GET %s returned %s", scrub(url), response.status_code)
                     return None
                 else:
                     last_error = f"HTTP {response.status_code}"
@@ -76,7 +90,7 @@ class HttpClient:
             if attempt < self.retries:
                 time.sleep(0.5 * (2 ** attempt))
 
-        log.warning("GET %s failed: %s", url, last_error)
+        log.warning("GET %s failed: %s", scrub(url), scrub(last_error))
         return None
 
     def post_json(
@@ -91,11 +105,11 @@ class HttpClient:
                 url, json=payload, headers=headers, timeout=self.timeout
             )
         except requests.RequestException as exc:
-            log.warning("POST %s failed: %s", url, exc)
+            log.warning("POST %s failed: %s", scrub(url), scrub(exc))
             return None
         if response.status_code != 200:
-            log.warning("POST %s returned %s: %s", url, response.status_code,
-                        response.text[:200])
+            log.warning("POST %s returned %s: %s", scrub(url), response.status_code,
+                        scrub(response.text[:200]))
             return None
         try:
             return response.json()

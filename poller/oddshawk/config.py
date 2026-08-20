@@ -66,7 +66,7 @@ class Settings:
 
     # --- Upstream data ------------------------------------------------
     odds_api_key: str = ""
-    odds_api_base: str = "https://api.odds-api.io/v2"
+    odds_api_base: str = "https://api2.odds-api.io/v3"
     sofascore_base: str = "https://api.sofascore.com/api/v1"
 
     # --- Telegram -----------------------------------------------------
@@ -145,7 +145,7 @@ def load_settings(env_path: Path | None = None) -> Settings:
         db_user=values.get("DB_USER", ""),
         db_pass=values.get("DB_PASS", ""),
         odds_api_key=values.get("ODDS_API_KEY", ""),
-        odds_api_base=values.get("ODDS_API_BASE", "https://api.odds-api.io/v2"),
+        odds_api_base=values.get("ODDS_API_BASE", "https://api2.odds-api.io/v3"),
         sofascore_base=values.get("SOFASCORE_BASE", "https://api.sofascore.com/api/v1"),
         telegram_token=values.get("TELEGRAM_TOKEN", ""),
         telegram_group_id=values.get("TELEGRAM_GROUP_ID", ""),
