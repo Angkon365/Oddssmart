@@ -143,10 +143,16 @@ function current_user(): ?array
         return null;
     }
 
-    // A subscription only confers its tier while it is BOTH active and
-    // inside its paid period. Checking status alone would keep serving a
-    // pro feed to someone whose billing period ended weeks ago — free
-    // rows carry a NULL period end, so they never expire.
+    // A subscription only confers its tier while it is BOTH in a granting
+    // state and inside its paid period. Checking status alone would keep
+    // serving a pro feed to someone whose billing period ended weeks ago;
+    // free rows carry a NULL period end, so they never expire.
+    //
+    // 'cancelled' still grants until the period runs out. The customer has
+    // already paid for those days — cancelling stops the renewal, it does
+    // not buy back the remainder of the month. 'past_due' grants nothing,
+    // because that payment did not succeed, and a cancelled row without a
+    // period end grants nothing either rather than granting forever.
     //
     // Ordered by tier rank so a user holding several valid subscriptions
     // gets the best one, rather than whichever happens to have the
@@ -156,13 +162,19 @@ function current_user(): ?array
                 u.email_verified, u.created_at,
                 COALESCE(s.tier, 'free') AS tier,
                 s.id                     AS subscription_id,
+                s.status                 AS entitling_status,
                 s.current_period_end
            FROM users u
            LEFT JOIN subscriptions s
                   ON s.user_id = u.id
-                 AND s.status  = 'active'
-                 AND (s.current_period_end IS NULL
-                      OR s.current_period_end > UTC_TIMESTAMP())
+                 AND (
+                       (s.status = 'active'
+                        AND (s.current_period_end IS NULL
+                             OR s.current_period_end > UTC_TIMESTAMP()))
+                    OR (s.status = 'cancelled'
+                        AND s.current_period_end IS NOT NULL
+                        AND s.current_period_end > UTC_TIMESTAMP())
+                     )
           WHERE u.id = ?
           ORDER BY FIELD(s.tier, 'free', 'starter', 'pro') DESC, s.id DESC
           LIMIT 1",
@@ -200,9 +212,14 @@ function last_paid_subscription(?int $userId = null): ?array
     }
     return db_one(
         "SELECT id, tier, status, paypal_subscription_id, current_period_end,
-                (status = 'active'
-                 AND (current_period_end IS NULL
-                      OR current_period_end > UTC_TIMESTAMP())) AS is_current
+                (
+                    (status = 'active'
+                     AND (current_period_end IS NULL
+                          OR current_period_end > UTC_TIMESTAMP()))
+                 OR (status = 'cancelled'
+                     AND current_period_end IS NOT NULL
+                     AND current_period_end > UTC_TIMESTAMP())
+                ) AS is_current
            FROM subscriptions
           WHERE user_id = ?
             AND tier <> 'free'

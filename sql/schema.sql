@@ -124,3 +124,28 @@ CREATE TABLE IF NOT EXISTS login_attempts (
     KEY idx_attempts_email_time (email, attempted_at),
     KEY idx_attempts_ip_time (ip_address, attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- PayPal webhook events (idempotency — spec section 8)
+--
+-- Not in section 4's table list. PayPal redelivers a webhook until it
+-- gets a 2xx, and will replay events after an outage, so the same event
+-- arrives more than once as a matter of course. Recording each event id
+-- makes replays harmless: a PAYMENT.SALE.COMPLETED delivered three times
+-- must extend the billing period once, not three times.
+--
+-- `payload` is kept so a mis-handled event can be examined or replayed
+-- by hand rather than being lost.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS paypal_webhook_events (
+    event_id     VARCHAR(64) PRIMARY KEY,   -- PayPal's event id
+    event_type   VARCHAR(80) NOT NULL,
+    resource_id  VARCHAR(100),              -- subscription or sale id
+    payload      MEDIUMTEXT,
+    received_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    processed_at DATETIME NULL,
+    status       VARCHAR(20) DEFAULT 'received',  -- received|processed|ignored|error
+    error_detail TEXT,
+    KEY idx_webhook_type_time (event_type, received_at),
+    KEY idx_webhook_resource (resource_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

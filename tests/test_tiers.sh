@@ -78,7 +78,18 @@ login_as free@tier.test;    check "free stays free"           "$(api | jget tier
 login_as starter@tier.test; check "starter resolves"          "$(api | jget tier)" "starter"
 login_as pro@tier.test;     check "pro resolves"              "$(api | jget tier)" "pro"
 login_as lapsed@tier.test;  check "expired pro falls to free" "$(api | jget tier)" "free"
-login_as cancelled@tier.test; check "cancelled pro falls to free" "$(api | jget tier)" "free"
+# Changed deliberately in step 6. A cancelled plan keeps working until the
+# period the customer already paid for runs out — cancelling stops the
+# renewal, it does not buy back the remainder of the month. This user's
+# period end is 20 days out, so they are still pro.
+login_as cancelled@tier.test
+check "cancelled pro keeps access through the paid period" "$(api | jget tier)" "pro"
+q "UPDATE subscriptions SET current_period_end = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)
+    WHERE user_id=21 AND tier='pro';" >/dev/null
+login_as cancelled@tier.test
+check "and drops to free once that period ends" "$(api | jget tier)" "free"
+q "UPDATE subscriptions SET current_period_end = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 20 DAY)
+    WHERE user_id=21 AND tier='pro';" >/dev/null
 login_as pastdue@tier.test; check "past-due starter falls to free" "$(api | jget tier)" "free"
 login_as stacked@tier.test; check "several valid plans grants the best one" "$(api | jget tier)" "pro"
 
@@ -149,8 +160,18 @@ contains "lapsed user is told their plan ended" "$P" "no longer active"
 contains "lapsed user offered reactivation"     "$P" "Reactivate"
 contains "and is on the delayed feed"           "$P" "upgrade-banner"
 
+# Still inside the paid period, so no lapse notice and no delayed feed.
 login_as cancelled@tier.test
-contains "cancelled user told it was cancelled" "$(page dashboard.php)" "it was cancelled"
+P=$(page dashboard.php)
+absent   "cancelled-but-paid user sees no lapse notice" "$P" "no longer active"
+contains "and is still on the live feed"                "$P" "Real-time feed"
+# Once the period ends, they are told.
+q "UPDATE subscriptions SET current_period_end = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)
+    WHERE user_id=21 AND tier='pro';" >/dev/null
+login_as cancelled@tier.test
+contains "expired cancellation is explained" "$(page dashboard.php)" "it was cancelled"
+q "UPDATE subscriptions SET current_period_end = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 20 DAY)
+    WHERE user_id=21 AND tier='pro';" >/dev/null
 login_as pastdue@tier.test
 contains "past-due user told the payment failed" "$(page dashboard.php)" "did not go through"
 
