@@ -25,6 +25,11 @@ CREATE TABLE IF NOT EXISTS users (
     created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
     email_verified  TINYINT DEFAULT 0,
     verify_token    VARCHAR(64),
+    -- Throttling for verification-email resends. Not in section 4, but
+    -- without them anyone holding a session for an unverified account can
+    -- use the resend button to mail-bomb the address it belongs to.
+    verify_sent_at    DATETIME NULL,
+    verify_send_count INT NOT NULL DEFAULT 0,
     KEY idx_users_verify_token (verify_token)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

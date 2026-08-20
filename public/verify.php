@@ -13,22 +13,58 @@ require_once __DIR__ . '/includes/mailer.php';
 $state   = null;                 // verified | pending | invalid | resent
 $devLink = null;
 
+// How hard the resend button may be leaned on. Anyone who registers an
+// address they do not own still gets a session for the unverified account
+// (they need one to resend), so without these limits the button is a mail
+// bomb pointed at whoever really owns the address.
+const RESEND_COOLDOWN_SECONDS = 60;
+const RESEND_MAX_PER_HOUR     = 5;
+
+$throttleError = null;
+
 // --- Resend, for a logged-in but still-unverified user ----------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'resend') {
     if ($err = csrf_guard()) {
         $state = 'invalid';
     } else {
         $user = current_user();
-        if ($user !== null && (int) $user['email_verified'] !== 1) {
-            $token = bin2hex(random_bytes(32));
-            db_query('UPDATE users SET verify_token = ? WHERE id = ?', [$token, $user['id']]);
-            send_verification_email($user['email'], (string) $user['display_name'], $token);
-            if (IS_DEV) {
-                $devLink = verify_link($token);
-            }
-            $state = 'resent';
-        } else {
+        if ($user === null || (int) $user['email_verified'] === 1) {
             $state = 'verified';
+        } else {
+            $timing = db_one(
+                'SELECT verify_send_count,
+                        TIMESTAMPDIFF(SECOND, verify_sent_at, UTC_TIMESTAMP()) AS since_last
+                   FROM users WHERE id = ?',
+                [$user['id']]
+            );
+            $sinceLast = $timing['since_last'];      // null when never sent
+            $sentCount = (int) ($timing['verify_send_count'] ?? 0);
+            $windowOpen = $sinceLast !== null && (int) $sinceLast < 3600;
+
+            if ($sinceLast !== null && (int) $sinceLast < RESEND_COOLDOWN_SECONDS) {
+                $wait = RESEND_COOLDOWN_SECONDS - (int) $sinceLast;
+                $throttleError = 'Please wait ' . $wait . ' more second'
+                               . ($wait === 1 ? '' : 's') . ' before requesting another link.';
+                $state = 'pending';
+            } elseif ($windowOpen && $sentCount >= RESEND_MAX_PER_HOUR) {
+                $throttleError = 'Too many verification emails requested. Try again in an hour.';
+                $state = 'pending';
+            } else {
+                $token = bin2hex(random_bytes(32));
+                db_query(
+                    'UPDATE users
+                        SET verify_token      = ?,
+                            verify_sent_at    = UTC_TIMESTAMP(),
+                            verify_send_count = ?
+                      WHERE id = ?',
+                    [$token, $windowOpen ? $sentCount + 1 : 1, $user['id']]
+                );
+                send_verification_email($user['email'], (string) $user['display_name'], $token);
+                if (IS_DEV) {
+                    $devLink = verify_link($token);
+                }
+                $state = 'resent';
+            }
         }
     }
 }
@@ -84,6 +120,8 @@ require __DIR__ . '/includes/header.php';
   <h1>Confirm your email</h1>
   <?php if ($state === 'resent'): ?>
     <div class="notice notice-success">A fresh verification link is on its way.</div>
+  <?php elseif ($throttleError !== null): ?>
+    <div class="notice notice-error"><?= e($throttleError) ?></div>
   <?php else: ?>
     <div class="notice notice-info">
       Your dashboard unlocks once you confirm your email address.

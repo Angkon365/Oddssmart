@@ -217,6 +217,140 @@ contains "lockout lifts after the window expires" "$UNLOCK" "/dashboard.php"
 check "successful login clears the failure history" \
   "$(q "SELECT COUNT(*) FROM login_attempts WHERE email='newuser@test.io';")" "0"
 
+echo; echo "=== 12b. Lockout cannot be weaponised against a victim ==="
+# A third party burning 5 attempts must not lock the real owner out.
+q "DELETE FROM login_attempts;" >/dev/null
+q "INSERT INTO login_attempts (email, ip_address, attempted_at) VALUES
+     ('newuser@test.io','203.0.113.9',UTC_TIMESTAMP()),
+     ('newuser@test.io','203.0.113.9',UTC_TIMESTAMP()),
+     ('newuser@test.io','203.0.113.9',UTC_TIMESTAMP()),
+     ('newuser@test.io','203.0.113.9',UTC_TIMESTAMP()),
+     ('newuser@test.io','203.0.113.9',UTC_TIMESTAMP());" >/dev/null
+check "attacker's 5 failures are on record" \
+  "$(q "SELECT COUNT(*) FROM login_attempts WHERE email='newuser@test.io';")" "5"
+rm -f "$JAR"; TOKEN=$(get_csrf login.php)
+VICTIM=$(curl -s -o /dev/null -w '%{redirect_url}' -c "$JAR" -b "$JAR" -X POST "$BASE/login.php" \
+         -d "csrf_token=$TOKEN" -d "email=newuser@test.io" -d "password=Str0ngPass!")
+contains "victim can still log in from their own address" "$VICTIM" "/dashboard.php"
+q "DELETE FROM login_attempts;" >/dev/null
+
+echo; echo "=== 12c. Distributed-guessing backstop still trips ==="
+q "INSERT INTO login_attempts (email, ip_address, attempted_at)
+   SELECT 'newuser@test.io', CONCAT('198.51.100.', seq), UTC_TIMESTAMP()
+     FROM (SELECT 1 seq UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5
+           UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9 UNION SELECT 10) a
+     CROSS JOIN (SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5) b;" >/dev/null
+check "50 failures spread across 10 addresses" \
+  "$(q "SELECT COUNT(*) FROM login_attempts WHERE email='newuser@test.io';")" "50"
+rm -f "$JAR"; TOKEN=$(get_csrf login.php)
+BACKSTOP=$(curl -s -c "$JAR" -b "$JAR" -X POST "$BASE/login.php" \
+           -d "csrf_token=$TOKEN" -d "email=newuser@test.io" -d "password=Str0ngPass!")
+contains "global backstop locks the account after 50 spread failures" "$BACKSTOP" "Too many failed attempts"
+q "DELETE FROM login_attempts;" >/dev/null
+
+echo; echo "=== 12d. Open redirect via ?next= ==="
+login_next(){
+  rm -f "$JAR"; local T; T=$(get_csrf login.php)
+  curl -s -o /dev/null -w '%{redirect_url}' -c "$JAR" -b "$JAR" -X POST "$BASE/login.php" \
+    --data-urlencode "csrf_token=$T" --data-urlencode "email=newuser@test.io" \
+    --data-urlencode "password=Str0ngPass!" --data-urlencode "next=$1"
+  curl -s -o /dev/null -c "$JAR" -b "$JAR" "$BASE/logout.php"
+}
+for payload in '/\evil.com' '//evil.com' 'https://evil.com' '/\t/evil.com' '/etc/passwd'; do
+  R=$(login_next "$payload")
+  case "$R" in
+    *evil.com*|*passwd*) no "next='$payload' escaped to an external origin ($R)";;
+    *)                   ok "next='$payload' forced back to a local page";;
+  esac
+done
+R=$(login_next '/account.php')
+contains "a legitimate next= is still honoured" "$R" "/account.php"
+
+echo; echo "=== 12e. Verification resend is throttled ==="
+rm -f "$JAR"; TOKEN=$(get_csrf register.php)
+reg "$TOKEN" "resend@test.io" "Str0ngPass!" "Str0ngPass!" >/dev/null
+rm -f "$JAR"; TOKEN=$(get_csrf login.php)
+curl -s -o /dev/null -c "$JAR" -b "$JAR" -X POST "$BASE/login.php" \
+  -d "csrf_token=$TOKEN" -d "email=resend@test.io" -d "password=Str0ngPass!"
+resend(){ local T; T=$(curl -s -c "$JAR" -b "$JAR" "$BASE/verify.php?pending=1" | csrf_from);
+          curl -s -c "$JAR" -b "$JAR" -X POST "$BASE/verify.php" \
+            -d "csrf_token=$T" -d "action=resend"; }
+age_cooldown(){ q "UPDATE users SET verify_sent_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 120 SECOND)
+                    WHERE email='resend@test.io';" >/dev/null; }
+
+# Registration already sent one email and started the clock, so a resend
+# fired straight away is correctly refused.
+R1=$(resend)
+contains "resend right after signup is held by the cooldown" "$R1" "Please wait"
+check "count still 1 after the blocked attempt" \
+  "$(q "SELECT verify_send_count FROM users WHERE email='resend@test.io';")" "1"
+
+age_cooldown
+R2=$(resend)
+contains "resend goes out once the cooldown lapses" "$R2" "on its way"
+check "count incremented to 2" \
+  "$(q "SELECT verify_send_count FROM users WHERE email='resend@test.io';")" "2"
+
+R3=$(resend)
+contains "an immediate repeat is blocked again" "$R3" "Please wait"
+
+# Walk up to the hourly cap of 5.
+for _ in 3 4 5; do age_cooldown; resend >/dev/null; done
+check "count reached the hourly cap" \
+  "$(q "SELECT verify_send_count FROM users WHERE email='resend@test.io';")" "5"
+
+age_cooldown
+CAPPED=$(resend)
+contains "hourly cap blocks the next send" "$CAPPED" "Try again in an hour"
+check "count did not climb past the cap" \
+  "$(q "SELECT verify_send_count FROM users WHERE email='resend@test.io';")" "5"
+
+# A fresh hour resets the allowance.
+q "UPDATE users SET verify_sent_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR)
+    WHERE email='resend@test.io';" >/dev/null
+FRESH=$(resend)
+contains "allowance resets after an hour" "$FRESH" "on its way"
+check "count restarts at 1" \
+  "$(q "SELECT verify_send_count FROM users WHERE email='resend@test.io';")" "1"
+
+echo; echo "=== 12f. Registration timing does not leak account existence ==="
+sed -i 's/^APP_ENV=development/APP_ENV=production/' .env
+time_reg(){
+  rm -f "$JAR"; local T; T=$(get_csrf register.php)
+  local start end
+  start=$(date +%s%N)
+  reg "$T" "$1" "Str0ngPass!" "Str0ngPass!" >/dev/null
+  end=$(date +%s%N)
+  echo $(( (end - start) / 1000000 ))
+}
+time_reg "timing-warm@test.io" >/dev/null          # warm caches
+NEW_MS=0; DUP_MS=0
+for i in 1 2 3; do
+  NEW_MS=$(( NEW_MS + $(time_reg "timing-new-$i@test.io") ))
+  DUP_MS=$(( DUP_MS + $(time_reg "timing-warm@test.io") ))
+done
+NEW_MS=$(( NEW_MS / 3 )); DUP_MS=$(( DUP_MS / 3 ))
+sed -i 's/^APP_ENV=production/APP_ENV=development/' .env
+DIFF=$(( NEW_MS > DUP_MS ? NEW_MS - DUP_MS : DUP_MS - NEW_MS ))
+echo "  (new address ${NEW_MS}ms vs existing ${DUP_MS}ms, difference ${DIFF}ms)"
+if [ "$DIFF" -lt 100 ]; then
+  ok "response time does not distinguish new from existing (<100ms apart)"
+else
+  no "timing gap of ${DIFF}ms still distinguishes new from existing addresses"
+fi
+# Confirm the duplicate path really does warn the owner. Checked in
+# development, where send_mail() writes to storage/mail.log instead of
+# handing off to the MTA.
+BEFORE=$(grep -c 'You already have an OddsHawk account' storage/mail.log 2>/dev/null || echo 0)
+rm -f "$JAR"; TOKEN=$(get_csrf register.php)
+reg "$TOKEN" "timing-warm@test.io" "Str0ngPass!" "Str0ngPass!" >/dev/null
+AFTER=$(grep -c 'You already have an OddsHawk account' storage/mail.log 2>/dev/null || echo 0)
+check "duplicate registration warns the real owner" "$(( AFTER - BEFORE ))" "1"
+# In the log the To: line precedes the Subject: line, so look backwards.
+check "the warning went to the address that owns the account" \
+  "$(grep -B1 'Subject: You already have an OddsHawk account' storage/mail.log \
+     | grep -c '^To: timing-warm@test.io$')" "1"
+
 echo; echo "=== 13. SQL injection attempts ==="
 rm -f "$JAR"; TOKEN=$(get_csrf login.php)
 INJ=$(curl -s -c "$JAR" -b "$JAR" -X POST "$BASE/login.php" \

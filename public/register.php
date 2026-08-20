@@ -50,22 +50,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (!$errors) {
-            // Never reveal whether an address is already registered — the
-            // response below is identical either way (user enumeration).
+            // Hash BEFORE the existence check so both branches below pay
+            // the same ~200ms bcrypt cost. Hashing only on the new-account
+            // path would make an already-registered address answer
+            // measurably faster, which is user enumeration by stopwatch.
+            $token = bin2hex(random_bytes(32));   // 64 chars, fits verify_token
+            $hash  = password_hash($password, PASSWORD_BCRYPT);
+
             $exists = db_value('SELECT id FROM users WHERE email = ?', [$cleanEmail]);
 
             if ($exists === null) {
-                $token = bin2hex(random_bytes(32));   // 64 chars, fits verify_token
-                $hash  = password_hash($password, PASSWORD_BCRYPT);
-
                 $pdo = db();
                 $pdo->beginTransaction();
                 try {
                     db_query(
                         'INSERT INTO users
                             (email, password_hash, display_name, telegram_handle,
-                             email_verified, verify_token)
-                         VALUES (?, ?, ?, ?, 0, ?)',
+                             email_verified, verify_token, verify_sent_at, verify_send_count)
+                         VALUES (?, ?, ?, ?, 0, ?, UTC_TIMESTAMP(), 1)',
                         [$cleanEmail, $hash, ($name !== '' ? $name : null), $cleanTelegram, $token]
                     );
                     $userId = (int) $pdo->lastInsertId();
@@ -95,6 +97,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $devLink = verify_link($token);
                     }
                 }
+            } else {
+                // Address already taken. Warn the real owner, and keep the
+                // work symmetrical with the branch above — one bcrypt, one
+                // email — so the two paths take the same time.
+                send_account_exists_email($cleanEmail);
             }
 
             if (!$errors) {
