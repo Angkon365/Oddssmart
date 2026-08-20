@@ -21,7 +21,26 @@ const check = (m, got, want) =>
 
 const sql = q => execFileSync('mysql', ['-N', '-B', DB, '-e', q], { encoding: 'utf8' }).trim();
 
+// Build the fixture this test needs, rather than inheriting whatever the
+// previous suite left behind. Running after another suite used to fail
+// here for that reason alone.
+function resetFixture() {
+  execFileSync('tests/setup_local_db.sh', ['oddshawk', 'oddshawk', 'devpass'],
+               { stdio: 'ignore' });
+  const hash = execFileSync('php', ['-r', 'echo password_hash("TierPass123!", PASSWORD_BCRYPT);'],
+                            { encoding: 'utf8' });
+  sql(`INSERT INTO users (id,email,password_hash,display_name,email_verified)
+       VALUES (12,'pro@tier.test','${hash}','Pro User',1);
+       INSERT INTO subscriptions (user_id,tier,status) VALUES (12,'pro','active');`);
+  const count = sql('SELECT COUNT(*) FROM alerts;');
+  if (count !== '5') {
+    throw new Error(`fixture wrong: expected 5 seeded alerts, got ${count}`);
+  }
+}
+
 (async () => {
+  resetFixture();
+
   const browser = await chromium.launch({
     executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
     args: ['--no-sandbox', '--disable-dev-shm-usage'],
