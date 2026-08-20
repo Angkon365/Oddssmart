@@ -1,0 +1,46 @@
+# =====================================================================
+#  OddsHawk — Apache config for Hostinger shared hosting.
+#  Upload the contents of public/ into public_html/.
+# =====================================================================
+
+# --- Force HTTPS (spec section 10) -----------------------------------
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# --- Security headers -------------------------------------------------
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+</IfModule>
+
+# --- Shared includes are never requested directly ---------------------
+# Each include also refuses to run without the ODDSHAWK constant, so this
+# is the outer of two layers rather than the only one.
+<IfModule mod_authz_core.c>
+    <FilesMatch "^(db|session|config|mailer|header|footer)\.php$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+# --- Never serve dotfiles or SQL dumps --------------------------------
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
+<FilesMatch "\.(sql|log|env|md)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
+
+# --- No directory listings -------------------------------------------
+Options -Indexes
+
+ErrorDocument 403 /index.php
