@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS matches (
     minute         INT DEFAULT 0,
     home_red_cards INT DEFAULT 0,
     away_red_cards INT DEFAULT 0,
-    updated_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at     DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uniq_event (sport, external_id),
     KEY idx_matches_status (sport, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -94,8 +94,11 @@ CREATE TABLE IF NOT EXISTS alerts (
 -- User alert views (for dashboard read/unread)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS user_alert_views (
-    user_id   INT,
-    alert_id  INT,
+    user_id   INT NOT NULL,
+    alert_id  INT NOT NULL,
     seen_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (user_id, alert_id)
+    PRIMARY KEY (user_id, alert_id),
+    FOREIGN KEY (user_id)  REFERENCES users(id)  ON DELETE CASCADE,
+    FOREIGN KEY (alert_id) REFERENCES alerts(id) ON DELETE CASCADE,
+    KEY idx_uav_alert (alert_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

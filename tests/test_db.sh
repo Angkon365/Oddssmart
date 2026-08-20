@@ -66,6 +66,27 @@ check "ON DELETE CASCADE removes subscription with user" \
 q "DELETE FROM matches WHERE id=1;" >/dev/null
 check "ON DELETE SET NULL keeps alert, nulls match_id" \
   "$(q "SELECT COUNT(*) FROM alerts WHERE match_id IS NULL AND home_team='Brighton';")" "2"
+check "deleting a user cascades away its alert views" \
+  "$(q "INSERT INTO users (id,email,password_hash) VALUES (901,'uav@x.io','h');
+        INSERT INTO user_alert_views (user_id,alert_id) VALUES (901,2);
+        DELETE FROM users WHERE id=901;
+        SELECT COUNT(*) FROM user_alert_views WHERE user_id=901;")" "0"
+# Uses a throwaway alert so the seeded fixture counts stay intact for section 6.
+check "deleting an alert cascades away its alert views" \
+  "$(q "INSERT INTO alerts (id,alert_type,home_team,away_team) VALUES (902,'throwaway','A','B');
+        INSERT INTO user_alert_views (user_id,alert_id) VALUES (1,902);
+        DELETE FROM alerts WHERE id=902;
+        SELECT COUNT(*) FROM user_alert_views WHERE alert_id=902;")" "0"
+check "alert view referencing a missing alert is rejected" \
+  "$(q "INSERT INTO user_alert_views (user_id,alert_id) VALUES (1,99999);" | grep -c 'foreign key')" "1"
+
+echo; echo "=== 5b. matches.updated_at self-maintains on UPDATE ==="
+q "UPDATE matches SET updated_at='2020-01-01 00:00:00' WHERE external_id='sofa-11405871';" >/dev/null
+check "stale timestamp planted" \
+  "$(q "SELECT YEAR(updated_at) FROM matches WHERE external_id='sofa-11405871';")" "2020"
+q "UPDATE matches SET minute=minute+1 WHERE external_id='sofa-11405871';" >/dev/null
+check "UPDATE refreshes updated_at without touching the column" \
+  "$(q "SELECT updated_at > '2021-01-01' FROM matches WHERE external_id='sofa-11405871';")" "1"
 
 echo; echo "=== 6. Queries the app will actually run ==="
 check "pro user resolves to tier 'pro'" \
