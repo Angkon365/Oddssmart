@@ -43,4 +43,16 @@
 # --- No directory listings -------------------------------------------
 Options -Indexes
 
-ErrorDocument 403 /index.php
+# --- Error pages ------------------------------------------------------
+# Errors stay inside the site rather than falling back to Apache's bare
+# defaults. error.php deliberately does not touch the database, because a
+# 500 is often the database being unreachable in the first place.
+ErrorDocument 400 /error.php
+ErrorDocument 401 /error.php
+ErrorDocument 403 /error.php
+ErrorDocument 404 /error.php
+ErrorDocument 405 /error.php
+ErrorDocument 429 /error.php
+ErrorDocument 500 /error.php
+ErrorDocument 502 /error.php
+ErrorDocument 503 /error.php

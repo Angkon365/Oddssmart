@@ -14,9 +14,20 @@ $navUser = is_logged_in() ? current_user() : null;
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($pageTitle ?? APP_NAME) ?> · <?= e(APP_NAME) ?></title>
+<meta name="description" content="<?= e($pageDescription ?? DEFAULT_DESCRIPTION) ?>">
+<meta name="theme-color" content="#0d1117">
+<meta name="color-scheme" content="dark">
+<?php if (!empty($noIndex)): ?>
+  <meta name="robots" content="noindex, nofollow">
+<?php endif; ?>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="<?= e(APP_NAME) ?>">
+<meta property="og:title" content="<?= e($pageTitle ?? APP_NAME) ?>">
+<meta property="og:description" content="<?= e($pageDescription ?? DEFAULT_DESCRIPTION) ?>">
 <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="/">
@@ -36,4 +47,4 @@ $navUser = is_logged_in() ? current_user() : null;
     </nav>
   </div>
 </header>
-<main class="wrap">
+<main class="wrap" id="main">

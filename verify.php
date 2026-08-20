@@ -102,6 +102,8 @@ if ($state === null) {
 $currentUser = is_logged_in() ? current_user() : null;
 
 $pageTitle = 'Verify your email';
+$pageDescription = 'Confirm your email address to unlock your OddsHawk dashboard.';
+$noIndex = true;
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="card auth-card">

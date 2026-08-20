@@ -112,6 +112,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $pageTitle = 'Create your account';
+$pageDescription = 'Create a free OddsHawk account and start receiving red-card '
+                 . 'odds-drop alerts for live football.';
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="card auth-card">
