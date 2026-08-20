@@ -13,9 +13,10 @@ if (!defined('ODDSHAWK')) {
 }
 
 const SESSION_IDLE_TIMEOUT = 60 * 60 * 12;  // 12h without activity ends the session
-const LOGIN_MAX_ATTEMPTS   = 5;             // per email, per window (spec section 7)
+const LOGIN_MAX_ATTEMPTS   = 5;             // per email FROM ONE IP (spec section 7)
 const LOGIN_LOCKOUT_MINS   = 15;
-const LOGIN_MAX_PER_IP     = 20;            // defence in depth against spraying
+const LOGIN_MAX_PER_IP     = 20;            // one IP against any mix of accounts
+const LOGIN_MAX_PER_EMAIL  = 50;            // distributed-brute-force backstop
 const PASSWORD_MIN_LENGTH  = 8;
 const PASSWORD_MAX_LENGTH  = 72;            // bcrypt silently truncates past 72 bytes
 
@@ -234,14 +235,50 @@ function record_failed_login(string $email): void
     );
 }
 
-/** Wipe an account's failure history after a successful login. */
+/**
+ * Wipe this IP's failure history for an account after a successful login,
+ * so a legitimate user who mistyped a few times starts clean.
+ *
+ * Deliberately scoped to the IP: clearing globally would let an attacker
+ * who guesses one password reset the distributed backstop for that email.
+ */
 function clear_failed_logins(string $email): void
 {
-    db_query('DELETE FROM login_attempts WHERE email = ?', [mb_strtolower(trim($email))]);
+    db_query(
+        'DELETE FROM login_attempts WHERE email = ? AND ip_address = ?',
+        [mb_strtolower(trim($email)), client_ip()]
+    );
 }
 
-/** Failed attempts for this email inside the lockout window. */
+/**
+ * Failed attempts for this email FROM THE CURRENT IP inside the window.
+ *
+ * Scoped to the IP on purpose. Counting an email's failures globally lets
+ * any stranger lock a chosen victim out of their paid account for as long
+ * as they care to keep sending five requests every fifteen minutes, and
+ * the owner has no way back in. Scoping to the source means an attacker
+ * can only ever lock out themselves.
+ */
 function failed_login_count(string $email): int
+{
+    return (int) db_value(
+        'SELECT COUNT(*) FROM login_attempts
+          WHERE email = ?
+            AND ip_address = ?
+            AND attempted_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? MINUTE)',
+        [mb_strtolower(trim($email)), client_ip(), LOGIN_LOCKOUT_MINS]
+    );
+}
+
+/**
+ * Failed attempts for this email from ANY address inside the window.
+ *
+ * The backstop against a botnet spreading guesses across many IPs to stay
+ * under the per-IP cap. Set far above the per-IP limit so ordinary abuse
+ * cannot reach it, which keeps it from becoming a denial-of-service lever
+ * in its own right.
+ */
+function failed_login_count_email_global(string $email): int
 {
     return (int) db_value(
         'SELECT COUNT(*) FROM login_attempts
@@ -264,12 +301,17 @@ function failed_login_count_ip(): int
 
 /**
  * Is this login attempt locked out?
- * Locks on 5 failures for one email, or 20 from one IP across any emails.
+ *
+ * Three independent brakes:
+ *   - 5 failures for this email from this IP  (the spec's rule, scoped)
+ *   - 20 failures from this IP across any accounts
+ *   - 50 failures for this email from anywhere (distributed backstop)
  */
 function login_is_locked(string $email): bool
 {
     return failed_login_count($email) >= LOGIN_MAX_ATTEMPTS
-        || failed_login_count_ip() >= LOGIN_MAX_PER_IP;
+        || failed_login_count_ip() >= LOGIN_MAX_PER_IP
+        || failed_login_count_email_global($email) >= LOGIN_MAX_PER_EMAIL;
 }
 
 /** Whole minutes until an account's lockout lifts (at least 1). */
@@ -278,8 +320,9 @@ function login_lock_remaining_mins(string $email): int
     $oldest = db_value(
         'SELECT MIN(attempted_at) FROM login_attempts
           WHERE email = ?
+            AND ip_address = ?
             AND attempted_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? MINUTE)',
-        [mb_strtolower(trim($email)), LOGIN_LOCKOUT_MINS]
+        [mb_strtolower(trim($email)), client_ip(), LOGIN_LOCKOUT_MINS]
     );
     if ($oldest === null) {
         return LOGIN_LOCKOUT_MINS;

@@ -14,16 +14,43 @@ if (is_logged_in()) {
 }
 
 /**
- * Only allow redirects to a local path, so ?next= cannot be used to
- * bounce a freshly-logged-in user off to an attacker's site.
+ * Resolve ?next= to a known local destination.
+ *
+ * Pattern-matching the raw string is not enough. Browsers follow the
+ * WHATWG URL rules when resolving a Location header: a backslash counts
+ * as a slash, and tab/newline are stripped before parsing. So "/\evil.com"
+ * and "/<TAB>/evil.com" both resolve to https://evil.com even though each
+ * starts with a single "/". PHP's header() blocks only CR and LF, so
+ * neither is caught downstream.
+ *
+ * Rather than blocklisting those tricks, the path is parsed and then
+ * checked against an allowlist of the pages a login can legitimately
+ * land on. Anything else falls back to the dashboard.
  */
+const NEXT_ALLOWED = ['/dashboard.php', '/account.php', '/upgrade.php'];
+
 function safe_next(?string $raw): string
 {
-    $next = (string) ($raw ?? '');
-    if ($next === '' || $next[0] !== '/' || str_starts_with($next, '//')) {
-        return '/dashboard.php';
+    $fallback = '/dashboard.php';
+    $next     = (string) ($raw ?? '');
+
+    if ($next === '') {
+        return $fallback;
     }
-    return $next;
+    // Reject control characters, spaces and backslashes outright — every
+    // one of them changes how a browser resolves the URL.
+    if (preg_match('/[\x00-\x20\x7f]/', $next) === 1 || str_contains($next, '\\')) {
+        return $fallback;
+    }
+    $parts = parse_url($next);
+    if ($parts === false || isset($parts['scheme']) || isset($parts['host'])) {
+        return $fallback;
+    }
+    $path = $parts['path'] ?? '';
+    if (!in_array($path, NEXT_ALLOWED, true)) {
+        return $fallback;
+    }
+    return $path . (isset($parts['query']) ? '?' . $parts['query'] : '');
 }
 
 $next   = safe_next($_GET['next'] ?? ($_POST['next'] ?? null));

@@ -94,3 +94,36 @@ function send_verification_email(string $to, string $displayName, string $token)
 
     return send_mail($to, 'Confirm your ' . APP_NAME . ' account', $body);
 }
+
+/**
+ * Sent when someone tries to register an address that already has an
+ * account. It goes to the real owner, never to whoever submitted the form,
+ * so it warns the owner without telling the submitter anything.
+ *
+ * It also keeps the two registration paths symmetrical: both send exactly
+ * one email, so response timing cannot be used to test whether an address
+ * is registered.
+ */
+function send_account_exists_email(string $to): bool
+{
+    $loginUrl = (APP_URL !== '' ? APP_URL : '') . '/login.php';
+
+    $body = <<<TXT
+    Hi,
+
+    Someone just tried to create an OddsHawk account using this email
+    address. You already have one, so we did not create a second.
+
+    If that was you, log in here instead:
+
+    {$loginUrl}
+
+    If it wasn't you, no action is needed — whoever submitted the form was
+    not told whether this address is registered, and your account and
+    password are untouched.
+
+    — The OddsHawk team
+    TXT;
+
+    return send_mail($to, 'You already have an ' . APP_NAME . ' account', $body);
+}
