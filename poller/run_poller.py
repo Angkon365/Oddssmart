@@ -56,7 +56,13 @@ def build_poller(settings, *, http: HttpClient | None = None) -> tuple[Poller, D
 
     poller = Poller(
         settings=settings,
-        odds_source=OddsApiClient(settings.odds_api_key, settings.odds_api_base, http),
+        odds_source=OddsApiClient(
+            settings.odds_api_key, settings.odds_api_base, http,
+            leagues=list(settings.odds_leagues),
+            regions=settings.odds_regions,
+            markets=settings.odds_markets,
+            preferred_bookmaker=settings.odds_bookmaker or None,
+        ),
         incidents=SofascoreClient(settings.sofascore_base, http),
         database=database,
         notifier=notifier,
@@ -80,6 +86,11 @@ def run_check(settings) -> int:
     print(f"Red card window  : {settings.red_card_window_minutes} min")
     print(f"Alert cooldown   : {settings.cooldown_minutes} min")
     print(f"Odds API key     : {'set' if settings.odds_api_key else 'MISSING'}")
+    print(f"Competitions     : {', '.join(settings.odds_leagues)}")
+    print(f"Bookmaker        : {settings.odds_bookmaker or 'median across all'}")
+    credits_per_hour = len(settings.odds_leagues) * (3600 / max(settings.poll_interval_seconds, 1))
+    print(f"Credit burn      : ~{credits_per_hour:.0f}/hour while running "
+          f"({len(settings.odds_leagues)} league(s) every {settings.poll_interval_seconds}s)")
     print(f"Telegram         : {'configured' if settings.telegram_configured else 'not configured'}")
 
     if settings.db_configured:

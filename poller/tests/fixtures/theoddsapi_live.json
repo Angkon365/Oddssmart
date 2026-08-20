@@ -1,0 +1,50 @@
+[
+  {
+    "id": "a1b2c3d4e5f6",
+    "sport_key": "soccer_brazil_serie_b",
+    "sport_title": "Brazil Série B",
+    "commence_time": "2026-08-20T22:28:00Z",
+    "home_team": "Athletic Club (MG)",
+    "away_team": "Clube de Regatas Brasil",
+    "bookmakers": [
+      {"key": "virginbet", "title": "Virgin Bet", "last_update": "2026-08-20T23:08:40Z",
+       "markets": [{"key": "h2h", "last_update": "2026-08-20T23:08:40Z", "outcomes": [
+         {"name": "Athletic Club (MG)", "price": 5.8},
+         {"name": "Clube de Regatas Brasil", "price": 1.52},
+         {"name": "Draw", "price": 3.35}]}]},
+      {"key": "casumo", "title": "Casumo", "last_update": "2026-08-20T23:08:41Z",
+       "markets": [{"key": "h2h", "last_update": "2026-08-20T23:08:41Z", "outcomes": [
+         {"name": "Athletic Club (MG)", "price": 6.0},
+         {"name": "Clube de Regatas Brasil", "price": 1.50},
+         {"name": "Draw", "price": 3.40}]}]},
+      {"key": "betway", "title": "Betway", "last_update": "2026-08-20T23:08:17Z",
+       "markets": [{"key": "h2h", "last_update": "2026-08-20T23:08:17Z", "outcomes": [
+         {"name": "Athletic Club (MG)", "price": 5.5},
+         {"name": "Clube de Regatas Brasil", "price": 1.55},
+         {"name": "Draw", "price": 3.30}]}]}
+    ]
+  },
+  {
+    "id": "upcoming123",
+    "sport_key": "soccer_brazil_serie_b",
+    "sport_title": "Brazil Série B",
+    "commence_time": "2026-08-25T19:00:00Z",
+    "home_team": "Arsenal",
+    "away_team": "Coventry City",
+    "bookmakers": [
+      {"key": "virginbet", "title": "Virgin Bet", "last_update": "2026-08-20T22:54:55Z",
+       "markets": [{"key": "h2h", "last_update": "2026-08-20T22:54:55Z", "outcomes": [
+         {"name": "Arsenal", "price": 1.18},
+         {"name": "Coventry City", "price": 16.0},
+         {"name": "Draw", "price": 7.5}]}]}
+    ]
+  },
+  {
+    "id": "noprices456",
+    "sport_key": "soccer_brazil_serie_b",
+    "commence_time": "2026-08-20T22:00:00Z",
+    "home_team": "Team With No Odds",
+    "away_team": "Other Team",
+    "bookmakers": []
+  }
+]

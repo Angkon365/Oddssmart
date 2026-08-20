@@ -66,8 +66,22 @@ class Settings:
 
     # --- Upstream data ------------------------------------------------
     odds_api_key: str = ""
-    odds_api_base: str = "https://api2.odds-api.io/v3"
+    odds_api_base: str = "https://api.the-odds-api.com/v4"
     sofascore_base: str = "https://api.sofascore.com/api/v1"
+
+    # Which competitions to poll. This is deliberately a list rather than
+    # "everything", because the odds API bills a credit per league per
+    # request — polling all 47 football competitions every minute would
+    # spend a month's allowance in well under a day.
+    odds_leagues: tuple[str, ...] = ("soccer_epl",)
+    odds_regions: str = "uk"
+    odds_markets: str = "h2h"
+
+    # Pin a single bookmaker, or leave blank to use the median across all
+    # of them. Consistency is what matters: the detector compares a price
+    # now against the same price a minute ago, so a number that changes
+    # because the SOURCE changed looks exactly like a real market move.
+    odds_bookmaker: str = ""
 
     # --- Telegram -----------------------------------------------------
     telegram_token: str = ""
@@ -121,6 +135,13 @@ def _float(values: dict[str, str], key: str, default: float) -> float:
         return default
 
 
+def _leagues(values: dict[str, str], key: str, default: tuple[str, ...]) -> tuple[str, ...]:
+    """Comma-separated competition keys, e.g. soccer_epl,soccer_efl_champ."""
+    raw = values.get(key, "")
+    parsed = tuple(part.strip() for part in raw.split(",") if part.strip())
+    return parsed or default
+
+
 def _bool(values: dict[str, str], key: str, default: bool) -> bool:
     raw = values.get(key)
     if raw is None or raw == "":
@@ -145,7 +166,11 @@ def load_settings(env_path: Path | None = None) -> Settings:
         db_user=values.get("DB_USER", ""),
         db_pass=values.get("DB_PASS", ""),
         odds_api_key=values.get("ODDS_API_KEY", ""),
-        odds_api_base=values.get("ODDS_API_BASE", "https://api2.odds-api.io/v3"),
+        odds_api_base=values.get("ODDS_API_BASE", "https://api.the-odds-api.com/v4"),
+        odds_leagues=_leagues(values, "ODDS_LEAGUES", ("soccer_epl",)),
+        odds_regions=values.get("ODDS_REGIONS", "uk") or "uk",
+        odds_markets=values.get("ODDS_MARKETS", "h2h") or "h2h",
+        odds_bookmaker=values.get("ODDS_BOOKMAKER", ""),
         sofascore_base=values.get("SOFASCORE_BASE", "https://api.sofascore.com/api/v1"),
         telegram_token=values.get("TELEGRAM_TOKEN", ""),
         telegram_group_id=values.get("TELEGRAM_GROUP_ID", ""),
@@ -165,6 +190,7 @@ def load_settings(env_path: Path | None = None) -> Settings:
 _KNOWN_KEYS = {
     "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASS",
     "ODDS_API_KEY", "ODDS_API_BASE", "SOFASCORE_BASE",
+    "ODDS_LEAGUES", "ODDS_REGIONS", "ODDS_MARKETS", "ODDS_BOOKMAKER",
     "TELEGRAM_TOKEN", "TELEGRAM_GROUP_ID",
     "POLL_INTERVAL_SECONDS", "LOOKBACK_MIN_SECONDS", "LOOKBACK_MAX_SECONDS",
     "LENGTHEN_THRESHOLD", "SHORTEN_THRESHOLD", "RED_CARD_WINDOW_MINUTES",

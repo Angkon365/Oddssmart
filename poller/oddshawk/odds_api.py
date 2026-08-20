@@ -1,19 +1,35 @@
 """
-Odds-API.io client — live football matches and their 1X2 prices.
+the-odds-api.com v4 client — live football fixtures and their 1X2 prices.
 
-IMPORTANT, and stated plainly: the response shape below was written
-without an API key to test against, so the endpoint path and field names
-are best-effort and MUST be confirmed against Odds-API.io's own
-documentation before going live. See poller/README.md.
+Written against a confirmed live response, not a guess. The shape below
+was captured from a Brazil Série B match 40 minutes into play, with 16
+bookmakers quoting and prices updating every few seconds:
 
-The parser is deliberately forgiving — it accepts several plausible
-shapes and several spellings of the same field — and it is isolated from
-everything else, so correcting it is a change to this file alone. The
-detection logic consumes LiveMatch objects and never sees the raw JSON.
+    GET /v4/sports/{league}/odds?regions=uk&markets=h2h&oddsFormat=decimal
+
+    [{"id": "...", "commence_time": "2026-08-20T22:28:00Z",
+      "home_team": "Athletic Club (MG)",
+      "away_team": "Clube de Regatas Brasil",
+      "bookmakers": [{"key": "virginbet", "last_update": "...",
+        "markets": [{"key": "h2h", "outcomes": [
+          {"name": "Athletic Club (MG)", "price": 5.8},
+          {"name": "Clube de Regatas Brasil", "price": 1.52},
+          {"name": "Draw", "price": 3.35}]}]}]}]
+
+Two things about this API drive the design.
+
+Outcomes are keyed by TEAM NAME, not by home/away, so they have to be
+mapped back using the event's own home_team and away_team. Anything that
+matches neither, and is not the draw, is ignored rather than guessed at.
+
+Requests cost credits — one per league per call — so the client polls a
+configured list of competitions rather than everything, and filters to
+matches that have actually kicked off.
 """
 from __future__ import annotations
 
 import logging
+import statistics
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -23,10 +39,12 @@ from .http import HttpClient
 
 log = logging.getLogger(__name__)
 
+DEFAULT_BASE_URL = "https://api.the-odds-api.com/v4"
+
 
 @dataclass(frozen=True)
 class LiveMatch:
-    """One live fixture with its current prices."""
+    """One fixture with its current prices."""
 
     event_id: str
     home_team: str
@@ -38,6 +56,7 @@ class LiveMatch:
     home_score: int = 0
     away_score: int = 0
     status: str = "live"
+    bookmaker_count: int = 0
 
     @property
     def key(self) -> str:
@@ -48,158 +67,238 @@ class LiveMatch:
         return f"{self.home_score}-{self.away_score}"
 
 
-def _first(payload: dict[str, Any], *names: str) -> Any:
-    """First present, non-empty value among several possible field names."""
-    for name in names:
-        if name in payload and payload[name] not in (None, "", []):
-            return payload[name]
-    return None
-
-
-def _to_float(value: Any) -> float | None:
+def parse_kickoff(value: Any) -> float | None:
+    """RFC 3339 commence_time to epoch seconds."""
+    if not value:
+        return None
     try:
-        result = float(value)
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.timestamp()
+
+
+def _price(value: Any) -> float | None:
+    try:
+        price = float(value)
     except (TypeError, ValueError):
         return None
-    return result if result > 0 else None
+    return price if price > 1.0 else None
 
 
-def _to_int(value: Any, default: int = 0) -> int:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def _to_epoch(value: Any) -> float | None:
-    if value is None:
-        return None
-    if isinstance(value, (int, float)):
-        # Milliseconds are common; seconds since 1970 are not 13 digits.
-        return float(value) / 1000.0 if value > 1e11 else float(value)
-    if isinstance(value, str):
-        text = value.strip().replace("Z", "+00:00")
-        try:
-            parsed = datetime.fromisoformat(text)
-        except ValueError:
-            return None
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.timestamp()
-    return None
-
-
-def parse_odds(raw: Any) -> OddsSnapshot | None:
+def extract_prices(
+    event: dict[str, Any],
+    *,
+    preferred_bookmaker: str | None = None,
+) -> tuple[OddsSnapshot | None, int]:
     """
-    Pull home/draw/away prices out of whatever shape the feed uses.
+    Reduce an event's bookmakers to one set of 1X2 prices.
 
-    Handles a flat dict of names, a bookmaker->markets->outcomes tree, and
-    a plain three-element list.
+    Returns the snapshot and how many bookmakers contributed.
+
+    Consistency between polls matters more than which price is used: the
+    detector compares a price now against the same price a minute ago, so
+    a number that jumps because the *source* changed would look exactly
+    like a real market move.
+
+    With a named bookmaker, that one is used throughout. Without one, the
+    median across all quoting books is taken — steady enough that a
+    single book dropping in or out barely moves it, and not hostage to
+    one slow feed.
     """
-    if raw is None:
-        return None
+    home_name = str(event.get("home_team") or "")
+    away_name = str(event.get("away_team") or "")
+    if not home_name or not away_name:
+        return None, 0
 
-    if isinstance(raw, dict):
-        home = _to_float(_first(raw, "home", "home_odds", "homeOdds", "1", "team1"))
-        away = _to_float(_first(raw, "away", "away_odds", "awayOdds", "2", "team2"))
-        draw = _to_float(_first(raw, "draw", "draw_odds", "drawOdds", "X", "x"))
-        if home and away:
-            return OddsSnapshot(home=home, away=away, draw=draw)
+    books = event.get("bookmakers") or []
+    if not isinstance(books, list) or not books:
+        return None, 0
 
-        # A markets/outcomes tree.
-        markets = _first(raw, "markets", "bookmakers", "odds")
-        if markets is not None:
-            return parse_odds(markets)
+    if preferred_bookmaker:
+        books = [b for b in books
+                 if isinstance(b, dict) and b.get("key") == preferred_bookmaker]
+        if not books:
+            return None, 0
 
-    if isinstance(raw, list):
-        # A bookmaker list: take the first entry that yields a full set.
-        for entry in raw:
-            parsed = parse_odds(entry)
-            if parsed is not None:
-                return parsed
+    home_prices: list[float] = []
+    away_prices: list[float] = []
+    draw_prices: list[float] = []
+    contributing = 0
 
-        prices = [_to_float(v) for v in raw]
-        if len(prices) >= 3 and prices[0] and prices[2]:
-            return OddsSnapshot(home=prices[0], away=prices[2], draw=prices[1])
+    for book in books:
+        if not isinstance(book, dict):
+            continue
+        market = next(
+            (m for m in (book.get("markets") or [])
+             if isinstance(m, dict) and m.get("key") == "h2h"),
+            None,
+        )
+        if market is None:
+            continue
 
-    return None
+        home = away = draw = None
+        for outcome in market.get("outcomes") or []:
+            if not isinstance(outcome, dict):
+                continue
+            name = str(outcome.get("name") or "")
+            price = _price(outcome.get("price"))
+            if price is None:
+                continue
+            if name == home_name:
+                home = price
+            elif name == away_name:
+                away = price
+            elif name.lower() == "draw":
+                draw = price
+            # Anything else belongs to a market we did not ask for.
+
+        # Both sides or nothing: a half-read book would skew the median.
+        if home is not None and away is not None:
+            home_prices.append(home)
+            away_prices.append(away)
+            if draw is not None:
+                draw_prices.append(draw)
+            contributing += 1
+
+    if not home_prices:
+        return None, 0
+
+    return (
+        OddsSnapshot(
+            home=round(statistics.median(home_prices), 3),
+            away=round(statistics.median(away_prices), 3),
+            draw=round(statistics.median(draw_prices), 3) if draw_prices else None,
+        ),
+        contributing,
+    )
 
 
-def parse_match(raw: dict[str, Any]) -> LiveMatch | None:
-    """One fixture, or None when the essentials are missing."""
-    event_id = _first(raw, "id", "event_id", "eventId", "match_id", "fixture_id")
-    home = _first(raw, "home_team", "homeTeam", "home", "team_home", "localteam")
-    away = _first(raw, "away_team", "awayTeam", "away", "team_away", "visitorteam")
+def parse_event(
+    raw: dict[str, Any],
+    *,
+    now: float,
+    preferred_bookmaker: str | None = None,
+    live_only: bool = True,
+) -> LiveMatch | None:
+    """
+    One fixture, or None when it is unusable or not yet under way.
 
-    if isinstance(home, dict):
-        home = _first(home, "name", "team_name", "title")
-    if isinstance(away, dict):
-        away = _first(away, "name", "team_name", "title")
-
+    The odds feed returns upcoming and live events together, so kickoff
+    time is what separates them — there is no status field to read.
+    """
+    event_id = raw.get("id")
+    home = raw.get("home_team")
+    away = raw.get("away_team")
     if not event_id or not home or not away:
         return None
 
-    odds_raw = _first(raw, "odds", "markets", "bookmakers", "prices")
+    kickoff = parse_kickoff(raw.get("commence_time"))
+    started = kickoff is not None and kickoff <= now
+    if live_only and not started:
+        return None
+
+    odds, book_count = extract_prices(raw, preferred_bookmaker=preferred_bookmaker)
 
     return LiveMatch(
         event_id=str(event_id),
         home_team=str(home),
         away_team=str(away),
-        league=(lambda v: _first(v, "name", "title") if isinstance(v, dict) else v)(
-            _first(raw, "league", "competition", "tournament", "league_name")
-        ),
-        odds=parse_odds(odds_raw),
-        kickoff_utc=_to_epoch(_first(raw, "commence_time", "start_time", "startTime",
-                                     "kickoff", "date")),
-        minute=(lambda v: _to_int(v, 0) if v is not None else None)(
-            _first(raw, "minute", "elapsed", "match_minute", "time_elapsed")
-        ),
-        home_score=_to_int(_first(raw, "home_score", "homeScore", "score_home"), 0),
-        away_score=_to_int(_first(raw, "away_score", "awayScore", "score_away"), 0),
-        status=str(_first(raw, "status", "state") or "live"),
+        league=raw.get("sport_title") or raw.get("sport_key"),
+        odds=odds,
+        kickoff_utc=kickoff,
+        minute=None,          # this feed carries no clock; Sofascore supplies it
+        status="live" if started else "upcoming",
+        bookmaker_count=book_count,
     )
 
 
-def extract_matches(payload: Any) -> list[LiveMatch]:
-    """Find the list of fixtures wherever the response puts it."""
-    if payload is None:
+def extract_matches(
+    payload: Any,
+    *,
+    now: float,
+    preferred_bookmaker: str | None = None,
+    live_only: bool = True,
+) -> list[LiveMatch]:
+    """Every usable fixture in one league's odds response."""
+    if not isinstance(payload, list):
         return []
-
-    rows: Any = payload
-    if isinstance(payload, dict):
-        for name in ("data", "matches", "events", "results", "response", "fixtures"):
-            if isinstance(payload.get(name), list):
-                rows = payload[name]
-                break
-        else:
-            rows = [payload] if _first(payload, "id", "event_id") else []
-
-    if not isinstance(rows, list):
-        return []
-
     matches = []
-    for row in rows:
-        if isinstance(row, dict):
-            parsed = parse_match(row)
+    for raw in payload:
+        if isinstance(raw, dict):
+            parsed = parse_event(raw, now=now,
+                                 preferred_bookmaker=preferred_bookmaker,
+                                 live_only=live_only)
             if parsed is not None:
                 matches.append(parsed)
     return matches
 
 
 class OddsApiClient:
-    """Live football fixtures and prices."""
+    """
+    Live football odds, one request per configured league.
 
-    def __init__(self, api_key: str, base_url: str, http: HttpClient | None = None) -> None:
+    Each request costs a credit, so the league list is deliberate rather
+    than "everything available" — polling all 47 competitions every
+    minute would burn a month's allowance in under a day.
+    """
+
+    def __init__(
+        self,
+        api_key: str,
+        base_url: str = DEFAULT_BASE_URL,
+        http: HttpClient | None = None,
+        *,
+        leagues: list[str] | None = None,
+        regions: str = "uk",
+        markets: str = "h2h",
+        preferred_bookmaker: str | None = None,
+        clock=None,
+    ) -> None:
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.http = http or HttpClient()
+        self.leagues = leagues or ["soccer_epl"]
+        self.regions = regions
+        self.markets = markets
+        self.preferred_bookmaker = preferred_bookmaker or None
+        self._clock = clock
+        self.credits_remaining: int | None = None
+
+    def _now(self) -> float:
+        if self._clock is not None:
+            return self._clock()
+        return datetime.now(timezone.utc).timestamp()
 
     def live_football(self) -> list[LiveMatch]:
-        payload = self.http.get_json(
-            f"{self.base_url}/matches",
-            params={"sport": "football", "live": "true", "apiKey": self.api_key},
-            headers={"Accept": "application/json"},
-        )
-        matches = extract_matches(payload)
-        log.debug("Odds-API returned %d live football matches", len(matches))
-        return matches
+        """In-play fixtures across every configured league."""
+        now = self._now()
+        found: list[LiveMatch] = []
+
+        for league in self.leagues:
+            payload = self.http.get_json(
+                f"{self.base_url}/sports/{league}/odds",
+                params={
+                    "apiKey": self.api_key,
+                    "regions": self.regions,
+                    "markets": self.markets,
+                    "oddsFormat": "decimal",
+                },
+            )
+            if payload is None:
+                log.warning("No odds returned for %s", league)
+                continue
+
+            league_matches = extract_matches(
+                payload, now=now,
+                preferred_bookmaker=self.preferred_bookmaker,
+                live_only=True,
+            )
+            log.debug("%s: %d in-play of %d events", league,
+                      len(league_matches),
+                      len(payload) if isinstance(payload, list) else 0)
+            found.extend(league_matches)
+
+        return found
