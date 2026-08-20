@@ -1,0 +1,15 @@
+# Secrets — never commit (spec §10)
+.env
+.env.*
+!.env.example
+public/includes/config.local.php
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Logs / scratch
+*.log
+.DS_Store
