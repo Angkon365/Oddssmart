@@ -143,18 +143,28 @@ function current_user(): ?array
         return null;
     }
 
+    // A subscription only confers its tier while it is BOTH active and
+    // inside its paid period. Checking status alone would keep serving a
+    // pro feed to someone whose billing period ended weeks ago — free
+    // rows carry a NULL period end, so they never expire.
+    //
+    // Ordered by tier rank so a user holding several valid subscriptions
+    // gets the best one, rather than whichever happens to have the
+    // highest id.
     $user = db_one(
         "SELECT u.id, u.email, u.display_name, u.telegram_handle,
                 u.email_verified, u.created_at,
-                COALESCE(s.tier, 'free')     AS tier,
-                COALESCE(s.status, 'active') AS sub_status,
+                COALESCE(s.tier, 'free') AS tier,
+                s.id                     AS subscription_id,
                 s.current_period_end
            FROM users u
            LEFT JOIN subscriptions s
                   ON s.user_id = u.id
                  AND s.status  = 'active'
+                 AND (s.current_period_end IS NULL
+                      OR s.current_period_end > UTC_TIMESTAMP())
           WHERE u.id = ?
-          ORDER BY s.id DESC
+          ORDER BY FIELD(s.tier, 'free', 'starter', 'pro') DESC, s.id DESC
           LIMIT 1",
         [$_SESSION['user_id']]
     );
@@ -172,6 +182,47 @@ function current_tier(): string
 {
     $user = current_user();
     return $user['tier'] ?? 'free';
+}
+
+/**
+ * The user's most recent PAID subscription, whatever state it is in.
+ *
+ * current_user() deliberately reports only what the user is entitled to
+ * right now. This reports what they last bought, so the interface can
+ * tell someone their plan lapsed instead of silently demoting them.
+ * Returns null when they have never held a paid plan.
+ */
+function last_paid_subscription(?int $userId = null): ?array
+{
+    $userId ??= (int) ($_SESSION['user_id'] ?? 0);
+    if ($userId === 0) {
+        return null;
+    }
+    return db_one(
+        "SELECT id, tier, status, paypal_subscription_id, current_period_end,
+                (status = 'active'
+                 AND (current_period_end IS NULL
+                      OR current_period_end > UTC_TIMESTAMP())) AS is_current
+           FROM subscriptions
+          WHERE user_id = ?
+            AND tier <> 'free'
+          ORDER BY id DESC
+          LIMIT 1",
+        [$userId]
+    );
+}
+
+/**
+ * Did a paid plan lapse — expired, cancelled or a failed payment — while
+ * the user is now being served a lower tier?
+ */
+function subscription_has_lapsed(?int $userId = null): bool
+{
+    $sub = last_paid_subscription($userId);
+    if ($sub === null) {
+        return false;
+    }
+    return (int) $sub['is_current'] !== 1;
 }
 
 /** Log a user in: fixate-proof the session and record who they are. */

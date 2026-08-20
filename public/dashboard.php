@@ -20,6 +20,10 @@ $rules  = tier_rules($tier);
 $alerts = fetch_alerts_for_user((int) $user['id'], $tier);
 $hidden = hidden_alert_count((int) $user['id'], $tier);
 
+// Someone whose plan ran out should be told, not quietly demoted.
+$lapsed    = last_paid_subscription((int) $user['id']);
+$showLapse = $lapsed !== null && (int) $lapsed['is_current'] !== 1;
+
 // Same rule as the polling endpoint: what has been shown is now seen.
 mark_alerts_seen((int) $user['id'], array_column($alerts, 'id'));
 
@@ -43,6 +47,22 @@ require __DIR__ . '/includes/header.php';
     <span id="feed-status">Updated just now</span>
   </div>
 </div>
+
+<?php if ($showLapse): ?>
+  <div class="notice notice-error lapse-notice">
+    <strong>Your <?= e(tier_label($lapsed['tier'])) ?> plan is no longer active</strong>
+    <?php if ($lapsed['status'] === 'past_due'): ?>
+      — the last payment did not go through, so you are back on the free feed.
+    <?php elseif ($lapsed['status'] === 'cancelled'): ?>
+      — it was cancelled, so you are back on the free feed.
+    <?php else: ?>
+      — it ended on
+      <?= e(date('j M Y', strtotime((string) $lapsed['current_period_end']))) ?>,
+      so you are back on the free feed.
+    <?php endif; ?>
+    <a href="/upgrade.php">Reactivate</a>
+  </div>
+<?php endif; ?>
 
 <?php if ($rules['delay_minutes'] > 0): ?>
   <div class="upgrade-banner" id="upgrade-banner">
