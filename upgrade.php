@@ -13,10 +13,16 @@ require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/session.php';
 require_once __DIR__ . '/includes/tiers.php';
+require_once __DIR__ . '/includes/paypal.php';
 
 $user    = require_verified();
 $current = current_tier();
 $lapsed  = last_paid_subscription((int) $user['id']);
+
+// Checkout only renders when PayPal is actually configured. Half-set
+// credentials would otherwise produce buttons that fail on click.
+$checkoutReady = paypal_is_configured()
+    && (paypal_plan_id('starter') !== null || paypal_plan_id('pro') !== null);
 
 $pageTitle = 'Upgrade';
 require __DIR__ . '/includes/header.php';
@@ -74,9 +80,13 @@ require __DIR__ . '/includes/header.php';
           <span class="btn btn-ghost btn-block plan-btn-disabled">Current plan</span>
         <?php elseif ($isDown): ?>
           <span class="btn btn-ghost btn-block plan-btn-disabled">Included in your plan</span>
+        <?php elseif ($checkoutReady && paypal_plan_id($tier) !== null): ?>
+          <div class="paypal-button"
+               id="paypal-<?= e($tier) ?>"
+               data-plan-id="<?= e((string) paypal_plan_id($tier)) ?>"
+               data-tier="<?= e($tier) ?>"></div>
         <?php else: ?>
-          <span class="btn btn-primary btn-block plan-btn-disabled"
-                data-plan="<?= e($tier) ?>">
+          <span class="btn btn-primary btn-block plan-btn-disabled">
             Choose <?= e($meta['label']) ?>
           </span>
         <?php endif; ?>
@@ -84,10 +94,26 @@ require __DIR__ . '/includes/header.php';
     <?php endforeach; ?>
   </div>
 
-  <div class="notice notice-info" style="margin-top:26px">
-    <strong>Checkout is not connected yet.</strong>
-    PayPal subscriptions arrive in build order step 6; the buttons above are
-    inert until then.
-  </div>
+  <div id="checkout-status" class="notice" hidden></div>
+
+  <?php if (!$checkoutReady): ?>
+    <div class="notice notice-info" style="margin-top:26px">
+      <strong>Checkout is not connected.</strong>
+      Set PAYPAL_CLIENT_ID, PAYPAL_SECRET and the plan ids in
+      <code>.env</code> to enable the subscribe buttons. See DEPLOYMENT.md.
+    </div>
+  <?php endif; ?>
 </div>
+
+<?php if ($checkoutReady): ?>
+  <script>
+    window.ODDSHAWK_CHECKOUT = {
+      csrf: <?= json_encode(csrf_token(), JSON_HEX_TAG | JSON_HEX_AMP) ?>,
+      userId: <?= (int) $user['id'] ?>
+    };
+  </script>
+  <script src="https://www.paypal.com/sdk/js?client-id=<?= e(rawurlencode((string) env('PAYPAL_CLIENT_ID'))) ?>&vault=true&intent=subscription&currency=USD"
+          data-sdk-integration-source="button-factory"></script>
+  <script src="/assets/checkout.js" defer></script>
+<?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>

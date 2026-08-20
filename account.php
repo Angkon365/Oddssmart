@@ -11,6 +11,7 @@ require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/session.php';
 require_once __DIR__ . '/includes/tiers.php';
+require_once __DIR__ . '/includes/paypal.php';
 
 $user = require_verified();
 
@@ -124,9 +125,24 @@ require __DIR__ . '/includes/header.php';
         <?= tier_is_paid($tier) ? 'Change plan' : 'Upgrade' ?>
       </a>
     <?php endif; ?>
-    <?php if (tier_is_paid($tier)): ?>
+    <?php if ($paid !== null && (int) $paid['is_current'] === 1
+              && $paid['status'] !== 'cancelled'): ?>
+      <div class="cancel-block">
+        <button type="button" id="cancel-sub" class="btn btn-ghost">Cancel subscription</button>
+        <p class="account-detail account-fine">
+          Cancelling stops the renewal. Your
+          <?= e(tier_label((string) $paid['tier'])) ?> access continues until
+          <?= $paid['current_period_end']
+                ? e(date('j M Y', strtotime((string) $paid['current_period_end'])))
+                : 'the end of the paid period' ?>.
+        </p>
+        <p id="cancel-status" class="notice" hidden></p>
+      </div>
+    <?php elseif ($paid !== null && $paid['status'] === 'cancelled'
+                  && (int) $paid['is_current'] === 1): ?>
       <p class="account-detail account-fine">
-        Cancelling is handled through PayPal and arrives in build order step 6.
+        This plan is cancelled and will not renew. Access continues until
+        <?= e(date('j M Y', strtotime((string) $paid['current_period_end']))) ?>.
       </p>
     <?php endif; ?>
   </section>
@@ -178,4 +194,9 @@ require __DIR__ . '/includes/header.php';
     </form>
   </section>
 </div>
+
+<script>
+  window.ODDSHAWK_ACCOUNT = { csrf: <?= json_encode(csrf_token(), JSON_HEX_TAG | JSON_HEX_AMP) ?> };
+</script>
+<script src="/assets/account.js" defer></script>
 <?php require __DIR__ . '/includes/footer.php'; ?>
