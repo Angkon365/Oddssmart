@@ -1,0 +1,4 @@
+# OddsHawk poller dependencies.
+# Install into a virtualenv:  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+PyMySQL>=1.1,<2.0     # pure-Python MySQL driver; no build tools needed on a VPS
+requests>=2.31,<3.0
