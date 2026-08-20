@@ -1,0 +1,6 @@
+# JSON endpoints. Never list the directory, never serve anything but PHP.
+Options -Indexes
+<IfModule mod_headers.c>
+    Header always set Cache-Control "no-store"
+    Header always set X-Content-Type-Options "nosniff"
+</IfModule>
