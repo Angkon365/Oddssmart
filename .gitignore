@@ -13,3 +13,4 @@ venv/
 # Logs / scratch
 *.log
 .DS_Store
+build/

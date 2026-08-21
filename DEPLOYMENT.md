@@ -34,6 +34,46 @@ subscriptions   user_alert_views   users
 
 ## 2. Files
 
+Two ways to get the site onto the server. **Git deployment** is below;
+manual upload follows it.
+
+### Option A — Git deployment (recommended for repeat updates)
+
+Hostinger clones a repository ROOT into the target directory. This repo
+keeps the website under `public/`, next to the poller, tests and SQL —
+so pointing Hostinger at the main branch would produce
+`public_html/public/index.php` and a site that 404s everywhere.
+
+The `deploy` branch exists for this. Its root **is** `public/`: index.php
+sits at the top and nothing server-side ships at all.
+
+Build and publish it:
+
+```bash
+tests/build_deploy_branch.sh --push
+```
+
+The script refuses to publish a branch without `index.php` at the root,
+or one containing `poller/`, `tests/`, `sql/` or a `.env`.
+
+Then in hPanel → **Advanced → Git**:
+
+| Field | Value |
+|---|---|
+| Repository | `https://github.com/Angkon365/Oddssmart` |
+| Branch | `deploy` |
+| Directory | `public_html` |
+
+Click **Create**, then **Deploy**. To ship changes later, re-run the
+script with `--push` and press **Deploy** again.
+
+Note the repository is public, so its source is readable by anyone.
+Nothing secret lives in it — `.env` is gitignored and never committed —
+but make the repo private if you would rather the code were not public.
+Hostinger can deploy from a private repo using a deploy key.
+
+### Option B — manual upload
+
 Upload the **contents of `public/`** into `public_html/` — not the
 `public` folder itself. `public_html/index.php` must exist; if you end
 up with `public_html/public/index.php`, everything 404s.
@@ -50,8 +90,9 @@ public_html/
                 header.php  footer.php  .htaccess
 ```
 
-Upload the `poller/` directory separately — to the machine that will run
-it, **not** to Hostinger.
+Either way, upload the `poller/` directory separately — to the machine
+that will run it, **not** to Hostinger. With Git deployment it is
+excluded automatically.
 
 Check that `.htaccess` arrived. FTP clients hide dotfiles by default, and
 without it you lose the HTTPS redirect, the security headers and the
@@ -107,7 +148,41 @@ Check: `http://yourdomain.com` should land on `https://`.
 
 ---
 
-## 5. First run
+## 5. Check it before trusting it
+
+Upload includes `setup-check.php`, which verifies the things that
+actually go wrong on shared hosting rather than making you guess.
+
+Set a token in `.env` first:
+
+```
+SETUP_TOKEN=some-long-random-string
+```
+
+Then visit:
+
+```
+https://yourdomain.com/setup-check.php?token=some-long-random-string
+```
+
+Without the right token the page returns 404 and reveals nothing, so an
+accidental upload is not a disclosure.
+
+It checks the PHP version and extensions, that `.env` is readable *and*
+outside the web root, that `APP_ENV` is production, that the database
+connects and all seven tables exist, that sessions can be written, that
+`mail()` works, and that `.htaccess` actually arrived — the last being
+easy to miss, because FTP clients hide dotfiles by default.
+
+It also fails if the development test account is present, which means
+`seed.sql` reached production. That account's password is published in
+this repository, so it has to be deleted.
+
+**Delete `setup-check.php` once the deployment is working.**
+
+---
+
+## 6. First run
 
 Visit the site and work through it in order:
 
@@ -125,7 +200,7 @@ database credentials are wrong. Check `error_log` in `public_html`.
 
 ---
 
-## 6. Remote MySQL, for the poller
+## 7. Remote MySQL, for the poller
 
 The website connects to MySQL locally. The poller does not — it runs on
 your machine, so it needs to come in from outside.
@@ -153,7 +228,7 @@ That must report the database as reachable before going further.
 
 ---
 
-## 7. PayPal
+## 8. PayPal
 
 **Sandbox first.** Do not put live credentials in until a full
 subscription has run through end to end.
@@ -221,7 +296,7 @@ new plans, a new webhook. Sandbox ids do not work in production. Then set
 
 ---
 
-## 8. The poller
+## 9. The poller
 
 On the machine that will run it:
 
@@ -250,7 +325,7 @@ not be verified without a key.
 
 ---
 
-## 9. Telegram
+## 10. Telegram
 
 1. Message **@BotFather** → `/newbot` → copy the token.
 2. Create the group, add the bot, make it an administrator so it can post.
@@ -285,6 +360,7 @@ account using the address it gives you and check the score.
 
 Before you take payments:
 
+- [ ] `setup-check.php` reports no failures, then deleted
 - [ ] Schema imported; `sql/seed.sql` **not** imported
 - [ ] `.env` above `public_html`, not inside it
 - [ ] `APP_ENV=production`
