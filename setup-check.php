@@ -70,7 +70,7 @@ function heading(string $text): void
 }
 
 echo str_repeat('=', 68) . "\n";
-echo "  OddsHawk deployment check — " . gmdate('Y-m-d H:i') . " UTC\n";
+echo "  OddsSmart deployment check — " . gmdate('Y-m-d H:i') . " UTC\n";
 echo str_repeat('=', 68) . "\n";
 
 // ---------------------------------------------------------------- PHP
@@ -171,7 +171,7 @@ try {
         ok('users table', 'empty, as expected on a fresh install');
     } else {
         $testAccount = (int) $pdo->query(
-            "SELECT COUNT(*) FROM users WHERE email = 'test@oddshawk.local'"
+            "SELECT COUNT(*) FROM users WHERE email = 'test@oddssmart.local'"
         )->fetchColumn();
         if ($testAccount > 0) {
             bad('seed data', 'the development test account is present',

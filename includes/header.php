@@ -2,7 +2,7 @@
 /**
  * Shared page header. Set $pageTitle before including.
  */
-if (!defined('ODDSHAWK')) {
+if (!defined('ODDSSMART')) {
     http_response_code(403);
     exit('Direct access denied.');
 }

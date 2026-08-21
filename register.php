@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     // between the check above and the insert. Fall through
                     // to the same neutral confirmation.
                     if ($e->getCode() !== '23000') {
-                        error_log('OddsHawk register failed: ' . $e->getMessage());
+                        error_log('OddsSmart register failed: ' . $e->getMessage());
                         $errors[] = 'Something went wrong creating your account. Please try again.';
                     }
                 }
@@ -112,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $pageTitle = 'Create your account';
-$pageDescription = 'Create a free OddsHawk account and start receiving red-card '
+$pageDescription = 'Create a free OddsSmart account and start receiving red-card '
                  . 'odds-drop alerts for live football.';
 require __DIR__ . '/includes/header.php';
 ?>

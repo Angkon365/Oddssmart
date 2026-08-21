@@ -124,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $pageTitle = 'Log in';
-$pageDescription = 'Log in to your OddsHawk dashboard for live red-card odds-drop alerts.';
+$pageDescription = 'Log in to your OddsSmart dashboard for live red-card odds-drop alerts.';
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="card auth-card">

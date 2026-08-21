@@ -1,6 +1,6 @@
 <?php
 /**
- * OddsHawk — PayPal Subscriptions API client (spec section 8).
+ * OddsSmart — PayPal Subscriptions API client (spec section 8).
  *
  * Covers the three things the site needs: an OAuth token, reading a
  * subscription back from PayPal, and verifying a webhook signature.
@@ -13,7 +13,7 @@
  */
 declare(strict_types=1);
 
-if (!defined('ODDSHAWK')) {
+if (!defined('ODDSSMART')) {
     http_response_code(403);
     exit('Direct access denied.');
 }
@@ -73,13 +73,13 @@ function paypal_tier_for_plan(?string $planId): ?string
  * than an exception, so callers handle "PayPal is unreachable" the same
  * way they handle "PayPal said no".
  *
- * $GLOBALS['ODDSHAWK_HTTP'] lets the test suite substitute a transport.
+ * $GLOBALS['ODDSSMART_HTTP'] lets the test suite substitute a transport.
  * It is never set by application code.
  */
 function paypal_http(string $method, string $url, array $opts = []): array
 {
-    if (isset($GLOBALS['ODDSHAWK_HTTP']) && is_callable($GLOBALS['ODDSHAWK_HTTP'])) {
-        return ($GLOBALS['ODDSHAWK_HTTP'])($method, $url, $opts);
+    if (isset($GLOBALS['ODDSSMART_HTTP']) && is_callable($GLOBALS['ODDSSMART_HTTP'])) {
+        return ($GLOBALS['ODDSSMART_HTTP'])($method, $url, $opts);
     }
 
     $ch = curl_init($url);
@@ -114,7 +114,7 @@ function paypal_http(string $method, string $url, array $opts = []): array
     curl_close($ch);
 
     if ($raw === false) {
-        error_log('OddsHawk PayPal transport failure: ' . $err);
+        error_log('OddsSmart PayPal transport failure: ' . $err);
         return ['status' => 0, 'body' => '', 'error' => $err];
     }
 
@@ -147,7 +147,7 @@ function paypal_access_token(bool $forceRefresh = false): ?string
     ]);
 
     if ($res['status'] !== 200 || !is_array($res['body']) || empty($res['body']['access_token'])) {
-        error_log('OddsHawk: PayPal token request failed (status ' . $res['status'] . ')');
+        error_log('OddsSmart: PayPal token request failed (status ' . $res['status'] . ')');
         return null;
     }
 
@@ -217,7 +217,7 @@ function paypal_verify_webhook(array $headers, string $rawBody): bool
 {
     $webhookId = env('PAYPAL_WEBHOOK_ID');
     if ($webhookId === null || $webhookId === '') {
-        error_log('OddsHawk: PAYPAL_WEBHOOK_ID is not set — webhook rejected');
+        error_log('OddsSmart: PAYPAL_WEBHOOK_ID is not set — webhook rejected');
         return false;
     }
 
@@ -230,7 +230,7 @@ function paypal_verify_webhook(array $headers, string $rawBody): bool
     ];
     foreach ($required as $key => $value) {
         if ($value === null || $value === '') {
-            error_log('OddsHawk: webhook missing ' . $key);
+            error_log('OddsSmart: webhook missing ' . $key);
             return false;
         }
     }
@@ -239,7 +239,7 @@ function paypal_verify_webhook(array $headers, string $rawBody): bool
     // else is an attempt to have us validate against an attacker's key.
     $host = parse_url((string) $required['cert_url'], PHP_URL_HOST);
     if (!is_string($host) || !preg_match('/(^|\.)paypal\.com$/', $host)) {
-        error_log('OddsHawk: webhook cert_url host rejected: ' . var_export($host, true));
+        error_log('OddsSmart: webhook cert_url host rejected: ' . var_export($host, true));
         return false;
     }
 
@@ -259,7 +259,7 @@ function paypal_verify_webhook(array $headers, string $rawBody): bool
     ]);
 
     if ($res['status'] !== 200 || !is_array($res['body'])) {
-        error_log('OddsHawk: webhook verification call failed (status ' . $res['status'] . ')');
+        error_log('OddsSmart: webhook verification call failed (status ' . $res['status'] . ')');
         return false;
     }
     return ($res['body']['verification_status'] ?? '') === 'SUCCESS';

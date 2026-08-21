@@ -1,6 +1,6 @@
 <?php
 /**
- * OddsHawk — alert feed and tier gating.
+ * OddsSmart — alert feed and tier gating.
  *
  * The single source of truth for "which alerts may this user see". Both
  * the server-rendered dashboard and the polling endpoint read the feed
@@ -9,7 +9,7 @@
  */
 declare(strict_types=1);
 
-if (!defined('ODDSHAWK')) {
+if (!defined('ODDSSMART')) {
     http_response_code(403);
     exit('Direct access denied.');
 }

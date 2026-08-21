@@ -4,7 +4,7 @@
 
   var btn    = document.getElementById('cancel-sub');
   var status = document.getElementById('cancel-status');
-  var cfg    = window.ODDSHAWK_ACCOUNT || {};
+  var cfg    = window.ODDSSMART_ACCOUNT || {};
   if (!btn) { return; }
 
   function say(message, kind) {

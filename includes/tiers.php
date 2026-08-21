@@ -1,6 +1,6 @@
 <?php
 /**
- * OddsHawk — what each subscription tier is and what it gets.
+ * OddsSmart — what each subscription tier is and what it gets.
  *
  * Everything tier-related lives here: the names and prices shown to
  * users, the ranking used for comparisons, and the feed policy the
@@ -11,7 +11,7 @@
  */
 declare(strict_types=1);
 
-if (!defined('ODDSHAWK')) {
+if (!defined('ODDSSMART')) {
     http_response_code(403);
     exit('Direct access denied.');
 }

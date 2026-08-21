@@ -109,7 +109,7 @@ require __DIR__ . '/includes/header.php';
 
 <?php if ($checkoutReady): ?>
   <script>
-    window.ODDSHAWK_CHECKOUT = {
+    window.ODDSSMART_CHECKOUT = {
       csrf: <?= json_encode(csrf_token(), JSON_HEX_TAG | JSON_HEX_AMP) ?>,
       userId: <?= (int) $user['id'] ?>
     };

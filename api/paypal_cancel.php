@@ -51,8 +51,8 @@ if ($sub === null || (int) $sub['is_current'] !== 1) {
 }
 
 $paypalId = (string) ($sub['paypal_subscription_id'] ?? '');
-if ($paypalId !== '' && !paypal_cancel_subscription($paypalId, 'Cancelled from the OddsHawk account page')) {
-    error_log('OddsHawk: PayPal refused to cancel subscription ' . $paypalId);
+if ($paypalId !== '' && !paypal_cancel_subscription($paypalId, 'Cancelled from the OddsSmart account page')) {
+    error_log('OddsSmart: PayPal refused to cancel subscription ' . $paypalId);
     cancel_out([
         'ok'    => false,
         'error' => 'paypal_refused',
