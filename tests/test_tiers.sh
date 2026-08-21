@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 PORT=8094
 BASE="http://127.0.0.1:$PORT"
 JAR=$(mktemp -d)/cookies.txt
-DB=oddshawk
+DB=oddssmart
 PASS=0; FAIL=0
 
 ok(){ echo "  PASS: $1"; PASS=$((PASS+1)); }
@@ -36,7 +36,7 @@ api(){ curl -s -c "$JAR" -b "$JAR" "$BASE/api/alerts.php${1:-}"; }
 page(){ curl -s -c "$JAR" -b "$JAR" "$BASE/$1"; }
 
 echo "=== Resetting database ==="
-./tests/setup_local_db.sh "$DB" oddshawk devpass >/dev/null 2>&1 || exit 1
+./tests/setup_local_db.sh "$DB" oddssmart devpass >/dev/null 2>&1 || exit 1
 HASH=$(php -r 'echo password_hash("TierPass123!", PASSWORD_BCRYPT);')
 mk(){ q "INSERT INTO users (id,email,password_hash,display_name,email_verified)
          VALUES ($1,'$2','$HASH','$3',1);"; }
@@ -127,7 +127,7 @@ check "POSTing a tier is refused outright" "$POSTED" "405"
 # sending a bare Cookie header would just drop the session and get a 401,
 # which proves nothing about whether a tier cookie would be believed.
 printf '127.0.0.1\tFALSE\t/\tFALSE\t0\ttier\tpro\n' >> "$JAR"
-printf '127.0.0.1\tFALSE\t/\tFALSE\t0\toddshawk_tier\tpro\n' >> "$JAR"
+printf '127.0.0.1\tFALSE\t/\tFALSE\t0\toddssmart_tier\tpro\n' >> "$JAR"
 printf '127.0.0.1\tFALSE\t/\tFALSE\t0\tsubscription\tpro\n' >> "$JAR"
 J=$(api)
 check "the session still authenticates with the extra cookies" "$(echo "$J" | jget ok)" "true"

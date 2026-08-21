@@ -2,9 +2,9 @@
 import json
 from pathlib import Path
 
-from oddshawk.odds_api import extract_matches, extract_prices, parse_event, parse_kickoff
-from oddshawk.sofascore import parse_events, parse_red_cards
-from oddshawk.telegram import escape_markdown, format_alert
+from oddssmart.odds_api import extract_matches, extract_prices, parse_event, parse_kickoff
+from oddssmart.sofascore import parse_events, parse_red_cards
+from oddssmart.telegram import escape_markdown, format_alert
 
 FIXTURE = json.loads(
     (Path(__file__).parent / "fixtures" / "theoddsapi_live.json").read_text()

@@ -26,8 +26,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import requests                                    # noqa: E402
 
-from oddshawk.matching import MatchCandidate, find_match, team_similarity  # noqa: E402
-from oddshawk.sofascore import parse_events, parse_red_cards               # noqa: E402
+from oddssmart.matching import MatchCandidate, find_match, team_similarity  # noqa: E402
+from oddssmart.sofascore import parse_events, parse_red_cards               # noqa: E402
 
 BASE = "https://api.sofascore.com/api/v1"
 RULE = "=" * 66

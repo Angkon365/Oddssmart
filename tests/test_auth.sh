@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 PORT=8089
 BASE="http://127.0.0.1:$PORT"
 JAR=$(mktemp -d)/cookies.txt
-DB=oddshawk
+DB=oddssmart
 PASS=0; FAIL=0
 
 ok(){ echo "  PASS: $1"; PASS=$((PASS+1)); }
@@ -27,7 +27,7 @@ status_of(){ curl -s -o /dev/null -w '%{http_code}' -c "$JAR" -b "$JAR" "$BASE/$
 location_of(){ curl -s -o /dev/null -w '%{redirect_url}' -c "$JAR" -b "$JAR" "$BASE/$1"; }
 
 echo "=== Resetting database ==="
-./tests/setup_local_db.sh "$DB" oddshawk devpass >/dev/null 2>&1 || { echo "db setup failed"; exit 1; }
+./tests/setup_local_db.sh "$DB" oddssmart devpass >/dev/null 2>&1 || { echo "db setup failed"; exit 1; }
 rm -f storage/mail.log
 
 echo "=== Starting PHP server on :$PORT ==="
@@ -168,10 +168,10 @@ contains "malformed token rejected" "$BOGUS" "not valid"
 
 echo; echo "=== 10. Verified login and session ==="
 rm -f "$JAR"; TOKEN=$(get_csrf login.php)
-SID_BEFORE=$(grep -o 'oddshawk_session[[:space:]]*[A-Za-z0-9,-]*' "$JAR" | awk '{print $2}')
+SID_BEFORE=$(grep -o 'oddssmart_session[[:space:]]*[A-Za-z0-9,-]*' "$JAR" | awk '{print $2}')
 curl -s -o /dev/null -c "$JAR" -b "$JAR" -X POST "$BASE/login.php" \
   -d "csrf_token=$TOKEN" -d "email=newuser@test.io" -d "password=Str0ngPass!"
-SID_AFTER=$(grep -o 'oddshawk_session[[:space:]]*[A-Za-z0-9,-]*' "$JAR" | awk '{print $2}')
+SID_AFTER=$(grep -o 'oddssmart_session[[:space:]]*[A-Za-z0-9,-]*' "$JAR" | awk '{print $2}')
 [ -n "$SID_BEFORE" ] && [ "$SID_BEFORE" != "$SID_AFTER" ] \
   && ok "session id regenerated on login (fixation defence)" \
   || no "session id did not change on login ('$SID_BEFORE' -> '$SID_AFTER')"
@@ -343,14 +343,14 @@ fi
 # Confirm the duplicate path really does warn the owner. Checked in
 # development, where send_mail() writes to storage/mail.log instead of
 # handing off to the MTA.
-BEFORE=$(grep -c 'You already have an OddsHawk account' storage/mail.log 2>/dev/null || echo 0)
+BEFORE=$(grep -c 'You already have an OddsSmart account' storage/mail.log 2>/dev/null || echo 0)
 rm -f "$JAR"; TOKEN=$(get_csrf register.php)
 reg "$TOKEN" "timing-warm@test.io" "Str0ngPass!" "Str0ngPass!" >/dev/null
-AFTER=$(grep -c 'You already have an OddsHawk account' storage/mail.log 2>/dev/null || echo 0)
+AFTER=$(grep -c 'You already have an OddsSmart account' storage/mail.log 2>/dev/null || echo 0)
 check "duplicate registration warns the real owner" "$(( AFTER - BEFORE ))" "1"
 # In the log the To: line precedes the Subject: line, so look backwards.
 check "the warning went to the address that owns the account" \
-  "$(grep -B1 'Subject: You already have an OddsHawk account' storage/mail.log \
+  "$(grep -B1 'Subject: You already have an OddsSmart account' storage/mail.log \
      | grep -c '^To: timing-warm@test.io$')" "1"
 
 echo; echo "=== 13. SQL injection attempts ==="

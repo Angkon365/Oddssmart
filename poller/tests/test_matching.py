@@ -1,7 +1,7 @@
 """Linking a fixture across two providers that spell things differently."""
 import pytest
 
-from oddshawk.matching import (
+from oddssmart.matching import (
     MatchCandidate, find_match, normalise_team, pair_score, team_similarity,
 )
 

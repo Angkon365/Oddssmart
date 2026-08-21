@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the archive that goes onto Hostinger.
 #
-# Produces build/oddshawk-deploy.tar.gz containing:
+# Produces build/oddssmart-deploy.tar.gz containing:
 #   public_html/   -> the CONTENTS of public/, ready to extract into public_html
 #   sql/           -> the schema to import (seed data deliberately excluded)
 #   .env.example   -> to copy above public_html and fill in
@@ -30,7 +30,7 @@ find "$STAGE/public_html" -name '.DS_Store' -delete
 rm -rf "$STAGE/public_html/storage"
 
 cat > "$STAGE/READ_ME_FIRST.txt" <<'TXT'
-OddsHawk deployment package
+OddsSmart deployment package
 ===========================
 
 WHERE THINGS GO
@@ -61,8 +61,8 @@ Full instructions are in DEPLOYMENT.md.
 TXT
 
 mkdir -p "$OUT"
-tar -czf "$OUT/oddshawk-deploy.tar.gz" -C "$STAGE" .
+tar -czf "$OUT/oddssmart-deploy.tar.gz" -C "$STAGE" .
 rm -rf "$STAGE"
 
-echo "Built $OUT/oddshawk-deploy.tar.gz"
-echo "  $(tar -tzf "$OUT/oddshawk-deploy.tar.gz" | wc -l | tr -d ' ') entries, $(du -h "$OUT/oddshawk-deploy.tar.gz" | cut -f1)"
+echo "Built $OUT/oddssmart-deploy.tar.gz"
+echo "  $(tar -tzf "$OUT/oddssmart-deploy.tar.gz" | wc -l | tr -d ' ') entries, $(du -h "$OUT/oddssmart-deploy.tar.gz" | cut -f1)"

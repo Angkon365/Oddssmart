@@ -2,7 +2,7 @@
 # Verification suite for build order step 1 (database).
 # Usage: tests/test_db.sh [dbname]
 set -u
-DB="${1:-oddshawk_test}"
+DB="${1:-oddssmart_test}"
 PASS=0; FAIL=0
 ok(){ echo "  PASS: $1"; PASS=$((PASS+1)); }
 no(){ echo "  FAIL: $1"; FAIL=$((FAIL+1)); }
@@ -44,7 +44,7 @@ check "users.email_verified defaults to 0" \
 
 echo; echo "=== 4. Constraints reject bad data ==="
 check "duplicate email rejected" \
-  "$(q "INSERT INTO users (email,password_hash) VALUES ('test@oddshawk.local','x');" | grep -c 'Duplicate entry')" "1"
+  "$(q "INSERT INTO users (email,password_hash) VALUES ('test@oddssmart.local','x');" | grep -c 'Duplicate entry')" "1"
 check "duplicate (sport,external_id) rejected" \
   "$(q "INSERT INTO matches (sport,external_id,home_team) VALUES ('football','sofa-11405123','X');" | grep -c 'Duplicate entry')" "1"
 check "same external_id allowed for a different sport (cricket-ready)" \
@@ -91,7 +91,7 @@ check "UPDATE refreshes updated_at without touching the column" \
 echo; echo "=== 6. Queries the app will actually run ==="
 check "pro user resolves to tier 'pro'" \
   "$(q "SELECT s.tier FROM users u JOIN subscriptions s ON s.user_id=u.id
-        WHERE u.email='test@oddshawk.local' AND s.status='active';")" "pro"
+        WHERE u.email='test@oddssmart.local' AND s.status='active';")" "pro"
 check "recent-alerts feed returns newest first" \
   "$(q "SELECT home_team FROM alerts WHERE alert_type='red_card_drop' ORDER BY fired_at DESC LIMIT 1;")" "Brighton"
 check "free tier: 3 alerts older than 10 min" \

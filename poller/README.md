@@ -1,4 +1,4 @@
-# OddsHawk poller
+# OddsSmart poller
 
 Watches live football odds, spots prices that lengthen sharply, checks
 whether a red card explains the move, and writes an alert to the shared
@@ -104,7 +104,7 @@ Two independent guards, because either alone has a hole:
 
 ## ⚠️ Confirm the Odds-API response shape before going live
 
-`oddshawk/odds_api.py` was written **without an API key to test
+`oddssmart/odds_api.py` was written **without an API key to test
 against**. The endpoint path and field names are best-effort and must be
 checked against Odds-API.io's own documentation.
 
@@ -119,8 +119,8 @@ to that one file. To check it quickly:
 ```bash
 .venv/bin/python -c "
 import sys; sys.path.insert(0,'.')
-from oddshawk.config import load_settings
-from oddshawk.odds_api import OddsApiClient
+from oddssmart.config import load_settings
+from oddssmart.odds_api import OddsApiClient
 s = load_settings()
 for m in OddsApiClient(s.odds_api_key, s.odds_api_base).live_football()[:5]:
     print(m.home_team, 'v', m.away_team, m.odds, m.minute)
@@ -168,17 +168,17 @@ checks tier gating applies to it.
 On a VPS, `systemd` will restart it if it dies and start it at boot:
 
 ```ini
-# /etc/systemd/system/oddshawk-poller.service
+# /etc/systemd/system/oddssmart-poller.service
 [Unit]
-Description=OddsHawk red-card odds-drop poller
+Description=OddsSmart red-card odds-drop poller
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=oddshawk
-WorkingDirectory=/opt/oddshawk/poller
-ExecStart=/opt/oddshawk/poller/.venv/bin/python run_poller.py
+User=oddssmart
+WorkingDirectory=/opt/oddssmart/poller
+ExecStart=/opt/oddssmart/poller/.venv/bin/python run_poller.py
 Restart=always
 RestartSec=15
 StandardOutput=journal
@@ -189,8 +189,8 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-sudo systemctl enable --now oddshawk-poller
-journalctl -u oddshawk-poller -f
+sudo systemctl enable --now oddssmart-poller
+journalctl -u oddssmart-poller -f
 ```
 
 The poller finishes the pass it is in before shutting down on SIGTERM, so

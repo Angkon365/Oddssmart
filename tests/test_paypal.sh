@@ -13,7 +13,7 @@ PORT=8096
 BASE="http://127.0.0.1:$PORT"
 JAR=$(mktemp -d)/cookies.txt
 MOCK=$(mktemp -d)/paypal_mock.json
-DB=oddshawk
+DB=oddssmart
 PASS=0; FAIL=0
 
 ok(){ echo "  PASS: $1"; PASS=$((PASS+1)); }
@@ -83,7 +83,7 @@ tier_of(){ q "SELECT COALESCE(s.tier,'free') FROM users u
    WHERE u.id=$1 ORDER BY FIELD(s.tier,'free','starter','pro') DESC, s.id DESC LIMIT 1"; }
 
 echo "=== Resetting database ==="
-./tests/setup_local_db.sh "$DB" oddshawk devpass >/dev/null 2>&1 || exit 1
+./tests/setup_local_db.sh "$DB" oddssmart devpass >/dev/null 2>&1 || exit 1
 HASH=$(php -r 'echo password_hash("PayPass123!", PASSWORD_BCRYPT);')
 q "INSERT INTO users (id,email,password_hash,display_name,email_verified) VALUES
    (30,'buyer@pay.test','$HASH','Buyer',1),
@@ -94,15 +94,15 @@ echo "=== Starting server with the stub transport ==="
 cat > /tmp/paypal-test.env <<EOF
 APP_ENV=development
 APP_URL=$BASE
-APP_NAME=OddsHawk
+APP_NAME=OddsSmart
 FORCE_HTTPS=false
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_NAME=$DB
-DB_USER=oddshawk
+DB_USER=oddssmart
 DB_PASS=devpass
-MAIL_FROM=no-reply@oddshawk.local
-MAIL_FROM_NAME=OddsHawk
+MAIL_FROM=no-reply@oddssmart.local
+MAIL_FROM_NAME=OddsSmart
 PAYPAL_ENV=sandbox
 PAYPAL_CLIENT_ID=stub-client-id
 PAYPAL_SECRET=stub-secret

@@ -1,5 +1,5 @@
 /* =====================================================================
-   OddsHawk checkout — renders PayPal's subscribe buttons and confirms
+   OddsSmart checkout — renders PayPal's subscribe buttons and confirms
    the result with our own server.
 
    PayPal's SDK creates the subscription; our server decides what it
@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var cfg    = window.ODDSHAWK_CHECKOUT || {};
+  var cfg    = window.ODDSSMART_CHECKOUT || {};
   var statusEl = document.getElementById('checkout-status');
 
   function say(message, kind) {

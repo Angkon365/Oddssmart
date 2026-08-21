@@ -1,5 +1,5 @@
 # =====================================================================
-#  OddsHawk — Apache config for Hostinger shared hosting.
+#  OddsSmart — Apache config for Hostinger shared hosting.
 #  Upload the contents of public/ into public_html/.
 # =====================================================================
 
@@ -20,7 +20,7 @@
 </IfModule>
 
 # --- Shared includes are never requested directly ---------------------
-# Each include also refuses to run without the ODDSHAWK constant, so this
+# Each include also refuses to run without the ODDSSMART constant, so this
 # is the outer of two layers rather than the only one.
 <IfModule mod_authz_core.c>
     <FilesMatch "^(db|session|config|mailer|header|footer)\.php$">

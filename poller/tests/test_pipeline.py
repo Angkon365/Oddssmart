@@ -9,11 +9,11 @@ from dataclasses import replace
 
 import pytest
 
-from oddshawk.config import Settings
-from oddshawk.detector import OddsSnapshot, RedCard
-from oddshawk.matching import MatchCandidate
-from oddshawk.odds_api import LiveMatch
-from oddshawk.pipeline import Poller
+from oddssmart.config import Settings
+from oddssmart.detector import OddsSnapshot, RedCard
+from oddssmart.matching import MatchCandidate
+from oddssmart.odds_api import LiveMatch
+from oddssmart.pipeline import Poller
 
 T0 = 1_000_000.0
 

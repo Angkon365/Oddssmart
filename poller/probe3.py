@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import requests                                    # noqa: E402
 
-from oddshawk.config import load_settings          # noqa: E402
+from oddssmart.config import load_settings          # noqa: E402
 
 BASE = "https://api.the-odds-api.com/v4"
 RULE = "=" * 66

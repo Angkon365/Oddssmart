@@ -11,7 +11,7 @@ const { execFileSync } = require('child_process');
 
 const PORT = process.env.PORT || '8092';
 const BASE = `http://127.0.0.1:${PORT}`;
-const DB   = 'oddshawk';
+const DB   = 'oddssmart';
 
 let pass = 0, fail = 0;
 const ok = m => { console.log('  PASS: ' + m); pass++; };
@@ -25,7 +25,7 @@ const sql = q => execFileSync('mysql', ['-N', '-B', DB, '-e', q], { encoding: 'u
 // previous suite left behind. Running after another suite used to fail
 // here for that reason alone.
 function resetFixture() {
-  execFileSync('tests/setup_local_db.sh', ['oddshawk', 'oddshawk', 'devpass'],
+  execFileSync('tests/setup_local_db.sh', ['oddssmart', 'oddssmart', 'devpass'],
                { stdio: 'ignore' });
   const hash = execFileSync('php', ['-r', 'echo password_hash("TierPass123!", PASSWORD_BCRYPT);'],
                             { encoding: 'utf8' });

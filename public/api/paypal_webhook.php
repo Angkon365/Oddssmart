@@ -49,7 +49,7 @@ if (!is_string($rawBody) || $rawBody === '' || strlen($rawBody) > 1048576) {
 if (!paypal_verify_webhook(paypal_request_headers(), $rawBody)) {
     // 401 so PayPal surfaces it in the dashboard rather than retrying
     // quietly, and so a forged request gets nothing useful back.
-    error_log('OddsHawk: rejected an unverified PayPal webhook');
+    error_log('OddsSmart: rejected an unverified PayPal webhook');
     hook_out('signature_invalid', 401);
 }
 
@@ -75,7 +75,7 @@ try {
     );
 } catch (PDOException $e) {
     if ($e->getCode() !== '23000') {
-        error_log('OddsHawk: webhook store failed: ' . $e->getMessage());
+        error_log('OddsSmart: webhook store failed: ' . $e->getMessage());
         hook_out('storage_error', 500);
     }
 
@@ -179,7 +179,7 @@ try {
             foreach (other_active_paid_subscriptions($userId, $subscriptionId) as $old) {
                 db_query("UPDATE subscriptions SET status = 'expired' WHERE id = ?", [$old['id']]);
                 error_log(sprintf(
-                    'OddsHawk: retired superseded subscription %d (paypal=%s) for user %d',
+                    'OddsSmart: retired superseded subscription %d (paypal=%s) for user %d',
                     (int) $old['id'], (string) ($old['paypal_subscription_id'] ?? 'none'), $userId
                 ));
             }
@@ -250,7 +250,7 @@ try {
             finish($eventId, 'ignored', 'unhandled_event_type', $eventType);
     }
 } catch (Throwable $e) {
-    error_log('OddsHawk: webhook handling failed for ' . $eventId . ': ' . $e->getMessage());
+    error_log('OddsSmart: webhook handling failed for ' . $eventId . ': ' . $e->getMessage());
     db_query(
         "UPDATE paypal_webhook_events
             SET status = 'error', processed_at = UTC_TIMESTAMP(), error_detail = ?

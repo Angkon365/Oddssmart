@@ -43,7 +43,7 @@ class HttpClient:
         timeout: float = DEFAULT_TIMEOUT,
         retries: int = DEFAULT_RETRIES,
         session: requests.Session | None = None,
-        user_agent: str = "OddsHawk/1.0 (+https://oddshawk.com)",
+        user_agent: str = "OddsSmart/1.0 (+https://www.placeoddssmartly.com)",
     ) -> None:
         self.timeout = timeout
         self.retries = retries

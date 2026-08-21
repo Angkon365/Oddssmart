@@ -13,7 +13,7 @@ $telegramUrl = env('TELEGRAM_GROUP_URL', '');
 
 $pageTitle = 'Red-card odds-drop alerts for football';
 $pageDescription = 'When a team goes down to ten men, bookmaker odds swing within seconds. '
-                 . 'OddsHawk watches every live football match and alerts you to the drop '
+                 . 'OddsSmart watches every live football match and alerts you to the drop '
                  . 'before the market settles. Free Telegram group, real-time paid dashboard.';
 require __DIR__ . '/includes/header.php';
 ?>
@@ -24,7 +24,7 @@ require __DIR__ . '/includes/header.php';
   <p class="lede">
     A sending-off is the sharpest in-play swing in football. Prices on the
     ten-man side lengthen within seconds — and for a short window, before the
-    market settles, that gap is value. OddsHawk watches every live match and
+    market settles, that gap is value. OddsSmart watches every live match and
     tells you the moment it happens.
   </p>
   <div class="hero-cta">

@@ -1,4 +1,4 @@
-# OddsHawk — Build Specification
+# OddsSmart — Build Specification
 
 > **Purpose of this document:** This is the master build spec for Claude Code. Build the project exactly to this spec, section by section, testing each part before moving on. Ask before deviating.
 

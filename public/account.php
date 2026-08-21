@@ -77,7 +77,7 @@ $paid   = last_paid_subscription((int) $user['id']);
 $rules  = tier_rules($tier);
 
 $pageTitle = 'Account';
-$pageDescription = 'Manage your OddsHawk plan, Telegram handle and password.';
+$pageDescription = 'Manage your OddsSmart plan, Telegram handle and password.';
 $noIndex = true;
 require __DIR__ . '/includes/header.php';
 ?>
@@ -198,7 +198,7 @@ require __DIR__ . '/includes/header.php';
 </div>
 
 <script>
-  window.ODDSHAWK_ACCOUNT = { csrf: <?= json_encode(csrf_token(), JSON_HEX_TAG | JSON_HEX_AMP) ?> };
+  window.ODDSSMART_ACCOUNT = { csrf: <?= json_encode(csrf_token(), JSON_HEX_TAG | JSON_HEX_AMP) ?> };
 </script>
 <script src="/assets/account.js" defer></script>
 <?php require __DIR__ . '/includes/footer.php'; ?>

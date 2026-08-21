@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 PORT=8100
 BASE="http://127.0.0.1:$PORT"
 JAR=$(mktemp -d)/cookies.txt
-DB=oddshawk
+DB=oddssmart
 PASS=0; FAIL=0
 
 ok(){ echo "  PASS: $1"; PASS=$((PASS+1)); }
@@ -32,7 +32,7 @@ csrf_from(){ grep -oE '(name="csrf_token" value="|csrf"?: *")[a-f0-9]{64}' \
              | grep -oE '[a-f0-9]{64}' | head -1; }
 
 echo "=== Resetting database ==="
-./tests/setup_local_db.sh "$DB" oddshawk devpass >/dev/null 2>&1 || exit 1
+./tests/setup_local_db.sh "$DB" oddssmart devpass >/dev/null 2>&1 || exit 1
 q "DELETE FROM alerts; DELETE FROM matches;"
 HASH=$(php -r 'echo password_hash("PollPass123!", PASSWORD_BCRYPT);')
 q "INSERT INTO users (id,email,password_hash,display_name,email_verified)
@@ -44,12 +44,12 @@ echo "=== Running the poller against the real database ==="
 import sys, json
 sys.path.insert(0, "poller")
 
-from oddshawk.config import Settings
-from oddshawk.db import Database
-from oddshawk.detector import OddsSnapshot, RedCard
-from oddshawk.matching import MatchCandidate
-from oddshawk.odds_api import LiveMatch
-from oddshawk.pipeline import Poller
+from oddssmart.config import Settings
+from oddssmart.db import Database
+from oddssmart.detector import OddsSnapshot, RedCard
+from oddssmart.matching import MatchCandidate
+from oddssmart.odds_api import LiveMatch
+from oddssmart.pipeline import Poller
 
 
 class Clock:
@@ -89,8 +89,8 @@ def fixture(away_odds, minute):
 clock, odds, incidents, telegram = Clock(), Odds(), Incidents(), Telegram()
 incidents.events = [MatchCandidate("11405123", "Brighton & Hove Albion", "Aston Villa")]
 
-database = Database("127.0.0.1", 3306, "oddshawk", "devpass", "oddshawk")
-settings = Settings(db_name="oddshawk", db_user="oddshawk")
+database = Database("127.0.0.1", 3306, "oddssmart", "devpass", "oddssmart")
+settings = Settings(db_name="oddssmart", db_user="oddssmart")
 
 poller = Poller(settings=settings, odds_source=odds, incidents=incidents,
                 database=database, notifier=telegram, clock=clock)

@@ -1,6 +1,6 @@
 <?php
 /**
- * OddsHawk — configuration bootstrap.
+ * OddsSmart — configuration bootstrap.
  *
  * Loads the .env file that lives OUTSIDE the web root (spec section 10)
  * and exposes it through env(). Every other include expects this file to
@@ -8,7 +8,7 @@
  */
 declare(strict_types=1);
 
-define('ODDSHAWK', true);
+define('ODDSSMART', true);
 
 /** Project root — one level above the web root (public/). */
 define('APP_ROOT', dirname(__DIR__, 2));
@@ -48,12 +48,12 @@ function load_env(string $path): array
     return $vars;
 }
 
-$GLOBALS['ODDSHAWK_ENV'] = load_env(APP_ROOT . '/.env');
+$GLOBALS['ODDSSMART_ENV'] = load_env(APP_ROOT . '/.env');
 
 /** Read a configuration value, with an optional fallback. */
 function env(string $key, ?string $default = null): ?string
 {
-    $value = $GLOBALS['ODDSHAWK_ENV'][$key] ?? getenv($key);
+    $value = $GLOBALS['ODDSSMART_ENV'][$key] ?? getenv($key);
     if ($value === false || $value === null || $value === '') {
         return $default;
     }
@@ -72,13 +72,13 @@ function env_bool(string $key, bool $default = false): bool
 
 define('APP_ENV',   env('APP_ENV', 'production'));
 define('APP_URL',   rtrim((string) env('APP_URL', ''), '/'));
-define('APP_NAME',  env('APP_NAME', 'OddsHawk'));
+define('APP_NAME',  env('APP_NAME', 'OddsSmart'));
 define('IS_DEV',    APP_ENV === 'development');
 
 /** Used for any page that does not set its own $pageDescription. */
 const DEFAULT_DESCRIPTION =
     'Live alerts when a red card sends football odds moving. '
-    . 'OddsHawk watches every live match and tells you the moment the price shifts.';
+    . 'OddsSmart watches every live match and tells you the moment the price shifts.';
 
 // Show errors while developing; never leak stack traces to real users.
 error_reporting(E_ALL);

@@ -19,7 +19,7 @@ declare(strict_types=1);
 
 $controlPath = getenv('PAYPAL_MOCK_FILE') ?: sys_get_temp_dir() . '/paypal_mock.json';
 
-$GLOBALS['ODDSHAWK_HTTP'] = function (string $method, string $url, array $opts) use ($controlPath): array {
+$GLOBALS['ODDSSMART_HTTP'] = function (string $method, string $url, array $opts) use ($controlPath): array {
     $control = [];
     if (is_readable($controlPath)) {
         $decoded = json_decode((string) file_get_contents($controlPath), true);

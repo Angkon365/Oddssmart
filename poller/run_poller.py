@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-OddsHawk poller entrypoint (spec section 5).
+OddsSmart poller entrypoint (spec section 5).
 
     python run_poller.py               # run the loop
     python run_poller.py --once        # a single pass, then exit
@@ -22,15 +22,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from oddshawk.config import load_settings                      # noqa: E402
-from oddshawk.db import Database                               # noqa: E402
-from oddshawk.http import HttpClient                           # noqa: E402
-from oddshawk.odds_api import OddsApiClient                    # noqa: E402
-from oddshawk.pipeline import Poller                           # noqa: E402
-from oddshawk.sofascore import SofascoreClient                 # noqa: E402
-from oddshawk.telegram import TelegramNotifier                 # noqa: E402
+from oddssmart.config import load_settings                      # noqa: E402
+from oddssmart.db import Database                               # noqa: E402
+from oddssmart.http import HttpClient                           # noqa: E402
+from oddssmart.odds_api import OddsApiClient                    # noqa: E402
+from oddssmart.pipeline import Poller                           # noqa: E402
+from oddssmart.sofascore import SofascoreClient                 # noqa: E402
+from oddssmart.telegram import TelegramNotifier                 # noqa: E402
 
-log = logging.getLogger("oddshawk")
+log = logging.getLogger("oddssmart")
 
 _stopping = False
 
@@ -122,7 +122,7 @@ def run_check(settings) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="OddsHawk red-card odds-drop poller")
+    parser = argparse.ArgumentParser(description="OddsSmart red-card odds-drop poller")
     parser.add_argument("--once", action="store_true", help="run a single cycle and exit")
     parser.add_argument("--dry-run", action="store_true",
                         help="detect and log, but write nothing and post nothing")

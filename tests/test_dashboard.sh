@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 PORT=8091
 BASE="http://127.0.0.1:$PORT"
 JAR=$(mktemp -d)/cookies.txt
-DB=oddshawk
+DB=oddssmart
 PASS=0; FAIL=0
 
 ok(){ echo "  PASS: $1"; PASS=$((PASS+1)); }
@@ -41,7 +41,7 @@ login_as(){
 api(){ curl -s -c "$JAR" -b "$JAR" "$BASE/api/alerts.php${1:-}"; }
 
 echo "=== Resetting database ==="
-./tests/setup_local_db.sh "$DB" oddshawk devpass >/dev/null 2>&1 || { echo "db setup failed"; exit 1; }
+./tests/setup_local_db.sh "$DB" oddssmart devpass >/dev/null 2>&1 || { echo "db setup failed"; exit 1; }
 
 # One verified user per tier, all sharing a password.
 HASH=$(php -r 'echo password_hash("TierPass123!", PASSWORD_BCRYPT);')
@@ -186,7 +186,7 @@ check "API reports zero alerts" "$(api | jget count)" "0"
 check "API still ok"            "$(api | jget ok)"    "true"
 PAGE=$(curl -s -c "$JAR" -b "$JAR" "$BASE/dashboard.php")
 contains "dashboard shows an empty state" "$PAGE" "No alerts yet"
-./tests/setup_local_db.sh "$DB" oddshawk devpass >/dev/null 2>&1
+./tests/setup_local_db.sh "$DB" oddssmart devpass >/dev/null 2>&1
 
 echo; echo "=== 11. Output escaping in the feed ==="
 q "INSERT INTO alerts (sport,alert_type,home_team,away_team,league,minute,score,

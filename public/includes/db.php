@@ -1,6 +1,6 @@
 <?php
 /**
- * OddsHawk — database connection.
+ * OddsSmart — database connection.
  *
  * One PDO handle per request, shared through db(). Every query in the
  * codebase goes through a prepared statement (spec section 7); emulation
@@ -9,7 +9,7 @@
  */
 declare(strict_types=1);
 
-if (!defined('ODDSHAWK')) {
+if (!defined('ODDSSMART')) {
     http_response_code(403);
     exit('Direct access denied.');
 }
@@ -37,7 +37,7 @@ function db(): PDO
             PDO::ATTR_STRINGIFY_FETCHES  => false,
         ]);
     } catch (PDOException $e) {
-        error_log('OddsHawk DB connection failed: ' . $e->getMessage());
+        error_log('OddsSmart DB connection failed: ' . $e->getMessage());
         http_response_code(503);
         if (IS_DEV) {
             exit('Database connection failed: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES));

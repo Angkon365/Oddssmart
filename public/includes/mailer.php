@@ -1,6 +1,6 @@
 <?php
 /**
- * OddsHawk — outbound email.
+ * OddsSmart — outbound email.
  *
  * Uses PHP's mail(), which Hostinger shared hosting provides, so there is
  * no SMTP library to install (spec section 3: no build step).
@@ -11,7 +11,7 @@
  */
 declare(strict_types=1);
 
-if (!defined('ODDSHAWK')) {
+if (!defined('ODDSSMART')) {
     http_response_code(403);
     exit('Direct access denied.');
 }
@@ -59,7 +59,7 @@ function send_mail(string $to, string $subject, string $body): bool
 
     $ok = @mail($to, $subject, $body, $headerLines);
     if (!$ok) {
-        error_log('OddsHawk: failed to send mail to ' . $to . ' (' . $subject . ')');
+        error_log('OddsSmart: failed to send mail to ' . $to . ' (' . $subject . ')');
     }
     return $ok;
 }
@@ -127,7 +127,7 @@ function send_html_mail(string $to, string $subject, string $text, string $html)
 
     $ok = @mail($to, $subject, $body, $headerLines);
     if (!$ok) {
-        error_log('OddsHawk: failed to send HTML mail to ' . $to . ' (' . $subject . ')');
+        error_log('OddsSmart: failed to send HTML mail to ' . $to . ' (' . $subject . ')');
     }
     return $ok;
 }
@@ -201,7 +201,7 @@ function send_verification_email(string $to, string $displayName, string $token)
     $body = <<<TXT
     Hi {$name},
 
-    Welcome to OddsHawk — red-card odds-drop alerts for football.
+    Welcome to OddsSmart — red-card odds-drop alerts for football.
 
     Confirm your email address to unlock your dashboard:
 
@@ -210,7 +210,7 @@ function send_verification_email(string $to, string $displayName, string $token)
     If you didn't create this account you can ignore this message and
     nothing further will happen.
 
-    — The OddsHawk team
+    — The OddsSmart team
     TXT;
 
     $html = email_layout(
@@ -248,7 +248,7 @@ function send_account_exists_email(string $to): bool
     $body = <<<TXT
     Hi,
 
-    Someone just tried to create an OddsHawk account using this email
+    Someone just tried to create an OddsSmart account using this email
     address. You already have one, so we did not create a second.
 
     If that was you, log in here instead:
@@ -259,7 +259,7 @@ function send_account_exists_email(string $to): bool
     not told whether this address is registered, and your account and
     password are untouched.
 
-    — The OddsHawk team
+    — The OddsSmart team
     TXT;
 
     $html = email_layout(

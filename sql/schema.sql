@@ -1,5 +1,5 @@
 -- =====================================================================
---  OddsHawk — Database schema
+--  OddsSmart — Database schema
 --  Target: MySQL 8.x (Hostinger). Also runs on MariaDB 10.11+.
 --
 --  Import:  mysql -u USER -p DBNAME < sql/schema.sql

@@ -70,7 +70,7 @@ if ($live === null) {
 
 $tier = paypal_tier_for_plan((string) ($live['plan_id'] ?? ''));
 if ($tier === null) {
-    error_log('OddsHawk: checkout returned an unknown plan: ' . (string) ($live['plan_id'] ?? ''));
+    error_log('OddsSmart: checkout returned an unknown plan: ' . (string) ($live['plan_id'] ?? ''));
     sub_out(['ok' => false, 'error' => 'unknown_plan'], 400);
 }
 
@@ -79,7 +79,7 @@ if ($tier === null) {
 $ownerId = (int) ($live['custom_id'] ?? 0);
 if ($ownerId !== 0 && $ownerId !== (int) $user['id']) {
     error_log(sprintf(
-        'OddsHawk: user %d tried to claim subscription %s belonging to user %d',
+        'OddsSmart: user %d tried to claim subscription %s belonging to user %d',
         (int) $user['id'], $subscriptionId, $ownerId
     ));
     sub_out(['ok' => false, 'error' => 'not_your_subscription'], 403);
@@ -109,7 +109,7 @@ activate_subscription((int) $user['id'], $tier, $subscriptionId, $periodEnd);
 foreach (other_active_paid_subscriptions((int) $user['id'], $subscriptionId) as $old) {
     $oldPaypalId = (string) ($old['paypal_subscription_id'] ?? '');
     if ($oldPaypalId !== '') {
-        paypal_cancel_subscription($oldPaypalId, 'Replaced by a new OddsHawk plan');
+        paypal_cancel_subscription($oldPaypalId, 'Replaced by a new OddsSmart plan');
     }
     db_query("UPDATE subscriptions SET status = 'expired' WHERE id = ?", [$old['id']]);
 }

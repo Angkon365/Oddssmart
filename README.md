@@ -1,10 +1,10 @@
-# OddsHawk
+# OddsSmart
 
 Alerts football bettors to live odds drops caused by red cards.
 
 When a team goes down to ten men, bookmaker prices swing within seconds.
 For a short window, before the market settles, that gap is value.
-OddsHawk watches every live match and reports the moment it happens —
+OddsSmart watches every live match and reports the moment it happens —
 to a free Telegram group, and to a paid real-time dashboard.
 
 ---
@@ -56,7 +56,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 The seed data includes a verified test account:
 
 ```
-test@oddshawk.local  /  TestPass123!
+test@oddssmart.local  /  TestPass123!
 ```
 
 It arrives on the Pro tier with five sample alerts already fired, so the
@@ -101,7 +101,7 @@ between them.
 
 ## Things worth knowing before launch
 
-**Confirm the Odds-API response shape.** `poller/oddshawk/odds_api.py`
+**Confirm the Odds-API response shape.** `poller/oddssmart/odds_api.py`
 was written without an API key to test against. The parser accepts
 several plausible shapes, but "forgiving" is not "correct". It is
 isolated behind one class, so fixing it is a change to one file.

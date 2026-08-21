@@ -35,7 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import requests                                    # noqa: E402
 
-from oddshawk.config import load_env, find_env_file   # noqa: E402
+from oddssmart.config import load_env, find_env_file   # noqa: E402
 
 DIRECT = "https://v3.football.api-sports.io"
 RAPID = "https://api-football-v1.p.rapidapi.com/v3"

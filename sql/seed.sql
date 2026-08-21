@@ -1,5 +1,5 @@
 -- =====================================================================
---  OddsHawk — Development seed data
+--  OddsSmart — Development seed data
 --
 --  Import AFTER schema.sql:
 --      mysql -u USER -p DBNAME < sql/seed.sql
@@ -8,7 +8,7 @@
 --  alerts, so the dashboard (build order step 4) can be built and tested
 --  before the Python poller exists.
 --
---  TEST LOGIN:  test@oddshawk.local  /  TestPass123!
+--  TEST LOGIN:  test@oddssmart.local  /  TestPass123!
 --
 --  !! DEVELOPMENT ONLY — never import this into production. !!
 -- =====================================================================
@@ -32,7 +32,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 INSERT INTO users (id, email, password_hash, display_name, telegram_handle, email_verified, verify_token)
 VALUES (
     1,
-    'test@oddshawk.local',
+    'test@oddssmart.local',
     '$2y$12$tgYEhomtBQJegAxiws0y2ORMypC25XNN3JlbSlm7SppmXBz7kqNxC',
     'Test User',
     '@testuser',

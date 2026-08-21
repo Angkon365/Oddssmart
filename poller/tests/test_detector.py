@@ -1,7 +1,7 @@
 """The signal logic — the part that decides whether a customer is alerted."""
 import pytest
 
-from oddshawk.detector import (
+from oddssmart.detector import (
     AlertCooldown, OddsHistory, OddsSnapshot, RedCard,
     correlate_red_card, detect, detect_drift,
 )

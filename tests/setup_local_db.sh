@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Spin up a local MySQL/MariaDB copy of the OddsHawk database for development.
+# Spin up a local MySQL/MariaDB copy of the OddsSmart database for development.
 # Mirrors what you will do on Hostinger, minus the control-panel clicks.
 #
 #   tests/setup_local_db.sh [dbname] [dbuser] [dbpass]
 set -euo pipefail
-DB="${1:-oddshawk}"; USER="${2:-oddshawk}"; PASS="${3:-devpass}"
+DB="${1:-oddssmart}"; USER="${2:-oddssmart}"; PASS="${3:-devpass}"
 cd "$(dirname "$0")/.."
 
 mysql -e "DROP DATABASE IF EXISTS \`$DB\`;
@@ -17,4 +17,4 @@ mysql -e "FLUSH PRIVILEGES;"
 mysql "$DB" < sql/schema.sql
 mysql "$DB" < sql/seed.sql
 echo "Database '$DB' ready (user '$USER')."
-echo "Test login: test@oddshawk.local / TestPass123!"
+echo "Test login: test@oddssmart.local / TestPass123!"

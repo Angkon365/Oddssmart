@@ -1,6 +1,6 @@
 <?php
 /**
- * OddsHawk — subscription state transitions.
+ * OddsSmart — subscription state transitions.
  *
  * The webhook and the post-checkout endpoint both change subscriptions,
  * so the transitions live here once. Every function is safe to run twice:
@@ -9,7 +9,7 @@
  */
 declare(strict_types=1);
 
-if (!defined('ODDSHAWK')) {
+if (!defined('ODDSSMART')) {
     http_response_code(403);
     exit('Direct access denied.');
 }

@@ -1,13 +1,13 @@
 <?php
 /**
- * OddsHawk — sessions, CSRF, auth guards and login rate limiting.
+ * OddsSmart — sessions, CSRF, auth guards and login rate limiting.
  *
  * Implements the rules in spec section 7. Include after config.php and
  * db.php; calling this file starts the session.
  */
 declare(strict_types=1);
 
-if (!defined('ODDSHAWK')) {
+if (!defined('ODDSSMART')) {
     http_response_code(403);
     exit('Direct access denied.');
 }
@@ -38,7 +38,7 @@ function start_session(): void
         'httponly' => true,          // no JavaScript access to the session cookie
         'samesite' => 'Lax',         // survives the PayPal return redirect
     ]);
-    session_name('oddshawk_session');
+    session_name('oddssmart_session');
     session_start();
 
     // Drop sessions that have been idle too long.

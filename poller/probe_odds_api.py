@@ -34,8 +34,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from oddshawk.config import load_settings          # noqa: E402
-from oddshawk.http import HttpClient               # noqa: E402
+from oddssmart.config import load_settings          # noqa: E402
+from oddssmart.http import HttpClient               # noqa: E402
 
 RULE = "=" * 66
 BASE = "https://api2.odds-api.io/v3"

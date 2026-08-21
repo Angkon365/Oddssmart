@@ -1,5 +1,5 @@
 /* =====================================================================
-   OddsHawk dashboard — polls api/alerts.php and re-renders the feed.
+   OddsSmart dashboard — polls api/alerts.php and re-renders the feed.
 
    Vanilla JS, no build step and no framework (spec section 3). The first
    paint comes from the server, so this script only has to keep it fresh.

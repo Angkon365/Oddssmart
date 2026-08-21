@@ -1,4 +1,4 @@
-# Deploying OddsHawk to Hostinger
+# Deploying OddsSmart to Hostinger
 
 Start to finish. Roughly an hour, most of it waiting for DNS and PayPal.
 
@@ -11,7 +11,7 @@ Work through it in order — each step assumes the ones before it.
 **Hostinger control panel → Databases → MySQL Databases**
 
 1. Create a database and a user. Hostinger prefixes both with your
-   account number, so you end up with something like `u123456_oddshawk`
+   account number, so you end up with something like `u123456_oddssmart`
    and `u123456_ohuser`. Use those full names everywhere.
 2. Give the user **all privileges** on the database.
 3. Write down the database name, username and password — they go into
@@ -123,7 +123,7 @@ APP_URL=https://yourdomain.com
 FORCE_HTTPS=true
 
 DB_HOST=localhost              # the WEBSITE connects locally
-DB_NAME=u123456_oddshawk
+DB_NAME=u123456_oddssmart
 DB_USER=u123456_ohuser
 DB_PASS=...
 
@@ -208,7 +208,7 @@ your machine, so it needs to come in from outside.
 **Hostinger control panel → Databases → Remote MySQL**
 
 1. Find the poller machine's public IP: `curl -s ifconfig.me`
-2. Add it, granting access to the OddsHawk database.
+2. Add it, granting access to the OddsSmart database.
 3. Note the **remote host** Hostinger gives you.
 
 In the poller's `.env`, `DB_HOST` is that remote host — **not**
